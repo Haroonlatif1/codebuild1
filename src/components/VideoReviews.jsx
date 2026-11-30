@@ -171,9 +171,10 @@ const css = `
 /* thumbnail */
 .vr-thumb {
   position:relative; width:100%; height:160px; overflow:hidden;
+  background-color: #000; /* Added for contain background */
 }
 .vr-thumb img {
-  width:100%; height:100%; object-fit:cover; display:block;
+  width:100%; height:100%; object-fit:contain; display:block; /* CHANGED TO CONTAIN */
   transition:transform .5s ease; filter:brightness(0.7);
 }
 .vr-card:hover .vr-thumb img { transform:scale(1.06); filter:brightness(0.85); }
