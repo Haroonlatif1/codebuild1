@@ -20,19 +20,20 @@ const Robot3D = ({ fallbackSrc, alt }) => {
 
   useEffect(() => {
     const el = box.current, canvas = cv.current; if (!el || !canvas) return;
-    let disposed = false, started = false, raf = 0, idleId = 0, cleanup = () => {};
+    let disposed = false, started = false, raf = 0, cleanup = () => {};
+    // Start downloading three.js and the model at the same moment (they used to load one after the other,
+    // and only after the browser was idle).
+    const libP = Promise.all([import("three"), import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/environments/RoomEnvironment.js")]);
+    const modelP = fetch(modelUrl).then(r => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); });
+    libP.catch(() => {}); modelP.catch(() => {});
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const start = async () => {
       if (started || disposed) return; started = true;
       try {
-        const THREE = await import("three");
-        const [{ GLTFLoader }, { RoomEnvironment }] = await Promise.all([
-          import("three/examples/jsm/loaders/GLTFLoader.js"),
-          import("three/examples/jsm/environments/RoomEnvironment.js"),
-        ]);
+        const [THREE, { GLTFLoader }, { RoomEnvironment }] = await libP;
         if (disposed) return;
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: window.devicePixelRatio < 2, powerPreference: "high-performance" });
         renderer.setClearColor(0x000000, 0);
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
@@ -45,14 +46,16 @@ const Robot3D = ({ fallbackSrc, alt }) => {
         const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(3, 5, 6); scene.add(key);
         const rim = new THREE.DirectionalLight(0x7fd4ff, 1.2); rim.position.set(-4, 3, -5); scene.add(rim);
 
-        const gltf = await new Promise((res, rej) => new GLTFLoader().load(modelUrl, res, undefined, rej));
+        const buf = await modelP;
+        if (disposed) return;
+        const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, "", res, rej));
         if (disposed) return;
         const root = gltf.scene, mats = [], texs = [];
         root.traverse(o => {
           if (!o.isMesh) return;
           const m = o.material; m.side = THREE.DoubleSide; m.envMapIntensity = 1.8;
           if (m.emissiveMap) m.emissiveIntensity = 4.4;               // the file's KHR_materials_emissive_strength
-          [m.map, m.metalnessMap, m.emissiveMap, m.normalMap].forEach(t => { if (t) { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); texs.push(t); } });
+          [m.map, m.metalnessMap, m.emissiveMap, m.normalMap].forEach(t => { if (t) { t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); texs.push(t); } });
           mats.push(m);
         });
         // normalise: feet on y = 0, 4 units tall, centred, so the camera maths is independent of the file's units
@@ -74,7 +77,7 @@ const Robot3D = ({ fallbackSrc, alt }) => {
         const camBase = new THREE.Vector3(), camTarget = new THREE.Vector3();
         const fit = () => {
           const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(w, h, false);
           camera.aspect = w / h; const t = Math.tan((camera.fov * Math.PI) / 360);
           const dist = Math.max((size.y * 1.16) / 2 / t, (size.x * 1.5) / 2 / (t * camera.aspect)) + size.z / 2;
           camBase.set(c.x, c.y + size.y * 0.08, c.z + dist);
@@ -139,19 +142,14 @@ const Robot3D = ({ fallbackSrc, alt }) => {
       } catch (e) { console.warn("3D character unavailable, showing the picture instead:", e); setFailed(true); }
     };
 
-    // load during idle time once the character is near the screen, so it never slows the first paint
-    const io0 = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return; io0.disconnect();
-      const ric = window.requestIdleCallback || ((f) => setTimeout(f, 400));
-      idleId = ric(start, { timeout: 2500 });
-    }, { rootMargin: "500px" });
-    io0.observe(el);
+    start();
 
-    return () => { disposed = true; io0.disconnect(); if (idleId && window.cancelIdleCallback) window.cancelIdleCallback(idleId); cleanup(); };
+    return () => { disposed = true; cleanup(); };
   }, []);
 
   return (
     <div className={`r3d${ready ? " ready" : ""}`} ref={box}>
+      {!ready && !failed && <span className="r3d-load" aria-hidden="true"><style>{`.r3d-load{position:absolute;left:50%;top:45%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#49b6ff;animation:r3dspin .8s linear infinite;pointer-events:none}@keyframes r3dspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.r3d-load{animation-duration:2s}}`}</style></span>}
       {failed && <img src={fallbackSrc} alt={alt} width="640" height="691" decoding="async" style={{ opacity: 1 }} />}
       <canvas ref={cv} role="img" aria-label="Interactive 3D robot character. Drag to rotate." />
       {ready && !dragged && <span className="r3d-hint" aria-hidden="true">Drag to rotate</span>}

@@ -25,6 +25,8 @@ import ProductPage              from "./components/v2/ProductPage";
 import Terms                   from "./components/v2/Terms";
 import Checkout                from "./components/v2/Checkout";
 import KidsEnroll              from "./components/v2/KidsEnroll";
+import CoursePage              from "./components/v2/CoursePage";
+import AllCourses              from "./components/v2/AllCourses";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -65,6 +67,8 @@ const AppRoutes = () => (
       <Route path="/aboutus"                  element={<PublicLayout><AboutUs /></PublicLayout>} />
       <Route path="/contactus"               element={<PublicLayout><ContactUs /></PublicLayout>} />
       <Route path="/offeredcourses"          element={<PublicLayout><OfferedCourses /></PublicLayout>} />
+      <Route path="/courses"                element={<PublicLayout><AllCourses /></PublicLayout>} />
+      <Route path="/courses/:slug"          element={<PublicLayout><CoursePage /></PublicLayout>} />
       <Route path="/ai-kids-enroll"         element={<PublicLayout><KidsEnroll /></PublicLayout>} />
       <Route path="/terms"                  element={<PublicLayout><Terms /></PublicLayout>} />
       <Route path="/checkout"               element={<PublicLayout><Checkout /></PublicLayout>} />

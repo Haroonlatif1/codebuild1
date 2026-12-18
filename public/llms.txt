@@ -7,6 +7,7 @@ Last updated: 2026-11-22
 
 ## Key pages
 - [Home](https://codebuildacademy.com/): Enrollment form, free skill check, how classes work, FAQ and student reviews.
+- [All courses](https://codebuildacademy.com/courses): Every kids and adult course in one page, with fee, duration, topics and enrollment.
 - [Courses and fees](https://codebuildacademy.com/offeredcourses): Every course with fee in PKR, duration, skills taught, and answers to "how much does it cost".
 - [AI for Kids, 7-day course](https://codebuildacademy.com/ai-kids-enroll): 7-day AI course for ages 6 to 16 covering AI bots, AI storybooks, AI video and prompt engineering, with certificate.
 - [Products](https://codebuildacademy.com/Products): Learning products and resources.

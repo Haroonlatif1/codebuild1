@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from "react-router-dom";
-import { FaUserGraduate, FaTimes, FaCertificate, FaBars, FaBolt, FaBook, FaRobot, FaStore } from 'react-icons/fa';
+import { FaUserGraduate, FaTimes, FaCertificate, FaBars, FaBolt, FaBook, FaRobot, FaStore, FaChild, FaGamepad, FaCode, FaBullhorn, FaShieldAlt, FaCogs, FaBrain, FaChartLine, FaMicrochip, FaMobileAlt, FaDatabase, FaLink, FaFileAlt, FaPalette, FaWhatsapp } from 'react-icons/fa';
 import logo from '../components/logo.png';
+import { KIDS_COURSES, ADULT_GROUPS, KIDS_AGES, courseHref, hubHref } from './v2/courseCatalog';
+import { SITE } from '../config/siteConfig';
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Dosis:wght@400;600;700;800&family=Bebas+Neue&display=swap');
@@ -272,6 +274,76 @@ const css = `
   .cbn-mobile-actions { display: flex; flex-direction: column; gap: 10px; padding: 10px 24px 4px; }
   .cbn-btn--mobile { justify-content: center; width: 100%; padding: 12px 18px; font-size: 13px; }
 
+
+  /* ── COURSES MEGA MENU ── */
+  .cbn-courses { display: flex; align-items: center; position: static; }
+  .cbn-mega-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 28px; margin-left: -8px; background: none; border: 0; cursor: pointer;
+    color: rgba(255,165,0,0.7); border-radius: 3px;
+  }
+  .cbn-mega-toggle:hover { color: #fff; }
+  .cbn-mega-toggle:focus-visible, .cbn-mc:focus-visible, .cbn-mh a:focus-visible, .cbn-more:focus-visible, .cbn-mega-foot a:focus-visible { outline: 2px solid var(--cbn-orange); outline-offset: 2px; }
+  .cbn-mega-toggle .cbn-chevron { color: inherit; }
+  .cbn-mega {
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%) translateY(8px);
+    width: min(1120px, calc(100vw - 32px)); max-height: calc(100vh - var(--cbn-height) - 24px); overflow-y: auto;
+    margin-top: 10px; background: #0d0d18; border: 1px solid rgba(255,165,0,0.16); border-radius: 16px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.85);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .18s ease, transform .22s cubic-bezier(0.22,1,0.36,1), visibility 0s linear .2s;
+    z-index: 1001; text-align: left;
+  }
+  .cbn-mega::before { content: ""; position: absolute; left: 0; right: 0; top: -30px; height: 30px; }
+  .cbn-mega.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(-50%) translateY(0); transition-delay: 0s; }
+  .cbn-mega-in { display: grid; grid-template-columns: 310px 1fr; gap: 0; }
+  .cbn-mk { padding: 22px 22px 18px; background: linear-gradient(180deg, rgba(255,165,0,0.07), rgba(255,165,0,0.015)); border-right: 1px solid rgba(255,255,255,0.06); border-radius: 16px 0 0 0; }
+  .cbn-ma { padding: 22px 24px 18px; }
+  .cbn-mh { margin: 0 0 6px; font-size: 0; }
+  .cbn-mh a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none !important; color: #fff !important; font-family: "Bebas Neue", sans-serif; font-size: 22px; letter-spacing: 1.5px; line-height: 1.1; }
+  .cbn-mh a:hover { color: var(--cbn-orange) !important; }
+  .cbn-mh small { display: block; font-family: "Dosis", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; color: rgba(255,165,0,0.75); text-transform: uppercase; margin-top: 2px; }
+  .cbn-mh-ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(255,165,0,0.14); color: var(--cbn-orange); font-size: 15px; flex: none; }
+  .cbn-mp { margin: 0 0 12px; color: rgba(255,255,255,0.55); font-size: 13px; line-height: 1.45; }
+  .cbn-ml { list-style: none; margin: 0; padding: 0; }
+  .cbn-mc { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 9px; text-decoration: none !important; color: rgba(255,255,255,0.86) !important; transition: background .16s; }
+  .cbn-mc:hover { background: rgba(255,165,0,0.09); color: #fff !important; }
+  .cbn-mc[aria-current="page"] { background: rgba(255,165,0,0.12); }
+  .cbn-mc-ic { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; color: var(--cbn-orange); background: rgba(255,165,0,0.1); flex: none; }
+  .cbn-mc-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .cbn-mc-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+  .cbn-mc-desc { font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,0.45); line-height: 1.3; margin-top: 1px; }
+  .cbn-mc-tag { flex: none; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #ffa500; border: 1px solid rgba(255,165,0,0.35); border-radius: 4px; padding: 1px 5px; line-height: 1.4; }
+  .cbn-more { display: inline-block; margin: 10px 9px 0; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,165,0,0.85) !important; text-decoration: none !important; }
+  .cbn-more:hover { color: #fff !important; }
+  .cbn-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; margin-top: 14px; }
+  .cbn-g h4 { margin: 0 0 4px 9px; font-family: "Dosis", sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,165,0,0.55); }
+  .cbn-mega-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 12px 24px; border-top: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); border-radius: 0 0 16px 16px; }
+  .cbn-mega-foot a { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.8) !important; text-decoration: none !important; }
+  .cbn-mega-foot a:hover { color: var(--cbn-orange) !important; }
+  @media (max-width: 1260px) and (min-width: 1101px) { .cbn-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .cbn-link, .cbn-dropdown-trigger, .cbn-challenge-link { white-space: nowrap; }
+  @media (max-width: 1280px) and (min-width: 1101px) {
+    .cbn-link, .cbn-dropdown-trigger, .cbn-challenge-link { padding: 6px 8px; letter-spacing: 1.1px; }
+    .cbn-btn { padding: 8px 11px; font-size: 11px; letter-spacing: 1px; }
+    .cbn-new-badge { display: none; }
+  }
+
+  /* mobile accordion */
+  .cbn-acc > summary { list-style: none; cursor: pointer; justify-content: space-between; }
+  .cbn-acc > summary::-webkit-details-marker { display: none; }
+  .cbn-acc > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid rgba(255,165,0,0.8); border-bottom: 2px solid rgba(255,165,0,0.8); transform: rotate(45deg); transition: transform .2s; margin-left: 12px; flex: none; }
+  .cbn-acc[open] > summary::after { transform: rotate(-135deg); }
+  .cbn-acc-body { padding: 0 0 8px; background: rgba(255,255,255,0.02); }
+  .cbn-acc2 > summary { font-size: 12.5px; padding: 12px 24px 12px 38px; display: flex; align-items: center; color: var(--cbn-text); font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+  .cbn-acc2 > summary small { margin-left: 8px; color: rgba(255,165,0,0.7); font-size: 10px; letter-spacing: 1px; }
+  .cbn-acc2 .cbn-mobile-store-link { padding-left: 52px; font-size: 13px; text-transform: none; letter-spacing: .2px; font-weight: 600; }
+  .cbn-acc-body > .cbn-mobile-store-link { padding-left: 38px; }
+  .cbn-acc2 .cbn-mobile-section { padding-left: 52px; margin-top: 8px; }
+  .cbn-drawer { max-height: calc(100vh - var(--cbn-height)); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  @media (prefers-reduced-motion: reduce) { .cbn-mega, .cbn-acc > summary::after { transition: none; } }
+
   @keyframes cbn-drop { from{opacity:0;transform:translateX(-50%) translateY(-8px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
   @keyframes cbn-badge-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.97)} }
   @keyframes cbn-dot-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
@@ -292,11 +364,37 @@ const STORE_ITEMS = [
   { path:"/products?cat=Robotics+Kit", icon:"🤖", iconBg:"rgba(168,85,247,0.1)", name:"Robotics Kits", desc:"Arduino, Raspberry Pi & more" },
 ];
 
+const ICONS = { robot: FaRobot, game: FaGamepad, code: FaCode, megaphone: FaBullhorn, shield: FaShieldAlt, cogs: FaCogs, brain: FaBrain, chart: FaChartLine, chip: FaMicrochip, mobile: FaMobileAlt, database: FaDatabase, link: FaLink, file: FaFileAlt, palette: FaPalette };
+const CIcon = ({ name }) => { const I = ICONS[name] || FaBook; return <I aria-hidden="true" focusable="false" />; };
+const waHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi CodeBuild Academy, I need help choosing a course.")}`;
+
+/* One course link. Real <a href> with descriptive text, so crawlers can follow it. */
+function CourseLink({ c, blurb, current, onGo, cls = "cbn-mc" }) {
+  const href = courseHref(c);
+  return (
+    <li>
+      <Link to={href} className={cls} onClick={onGo} aria-current={current === href ? "page" : undefined}>
+        <span className="cbn-mc-ic"><CIcon name={c.icon} /></span>
+        <span className="cbn-mc-tx">
+          <span className="cbn-mc-name">{c.name}</span>
+          {blurb && c.blurb && <span className="cbn-mc-desc">{c.blurb}</span>}
+        </span>
+        {c.tag && <span className="cbn-mc-tag">{c.tag}</span>}
+      </Link>
+    </li>
+  );
+}
+
 function NavigationBar() {
   const [scrolled,    setScrolled]    = useState(false);
   const [mobileOpen,  setMobileOpen]  = useState(false);
   const [isMobile,    setIsMobile]    = useState(false);
   const [storeOpen,   setStoreOpen]   = useState(false);
+  const [cHover, setCHover] = useState(false);
+  const [cPinned, setCPinned] = useState(false);
+  const coursesRef = useRef(null), cTimer = useRef(0), cToggleRef = useRef(null);
+  const coursesOpen = cHover || cPinned;
+  const closeCourses = () => { clearTimeout(cTimer.current); setCHover(false); setCPinned(false); };
   const storeRef = useRef(null);
   const location = useLocation();
 
@@ -304,7 +402,7 @@ function NavigationBar() {
     const onResize = () => {
       const mobile = window.innerWidth < 1101;
       setIsMobile(mobile);
-      if (!mobile) { setMobileOpen(false); setStoreOpen(false); }
+      if (!mobile) { setMobileOpen(false); setStoreOpen(false); } else { setCHover(false); setCPinned(false); }
     };
     const onScroll = () => setScrolled(window.scrollY > 10);
     onResize();
@@ -313,11 +411,14 @@ function NavigationBar() {
     return () => { window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll); };
   }, []);
 
-  useEffect(() => { setMobileOpen(false); setStoreOpen(false); }, [location.pathname]);
+  useEffect(() => { setMobileOpen(false); setStoreOpen(false); closeCourses(); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Close dropdown when clicking outside
   useEffect(() => {
-    const fn = (e) => { if (storeRef.current && !storeRef.current.contains(e.target)) setStoreOpen(false); };
+    const fn = (e) => {
+      if (storeRef.current && !storeRef.current.contains(e.target)) setStoreOpen(false);
+      if (coursesRef.current && !coursesRef.current.contains(e.target)) { setCHover(false); setCPinned(false); }
+    };
     document.addEventListener("mousedown", fn);
     return () => document.removeEventListener("mousedown", fn);
   }, []);
@@ -331,6 +432,7 @@ function NavigationBar() {
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path.split("?")[0]);
   const isStoreActive = location.pathname === "/products";
+  const onCourses = location.pathname.startsWith('/courses') || location.pathname.startsWith('/offeredcourses') || location.pathname.startsWith('/ai-kids-enroll');
 
   return (
     <>
@@ -360,10 +462,71 @@ function NavigationBar() {
           {!isMobile && (
             <nav className="cbn-links">
               {navLinks.map(link=>(
-                <Link key={link.path} to={link.path}
-                  className={`cbn-link${isActive(link.path)?' cbn-active':''}`}>
-                  {link.text}
-                </Link>
+                link.path === "/offeredcourses" ? (
+                  <div key={link.path} className="cbn-courses" ref={coursesRef}
+                    onMouseEnter={()=>{ clearTimeout(cTimer.current); setCHover(true); }}
+                    onMouseLeave={()=>{ clearTimeout(cTimer.current); cTimer.current = setTimeout(()=>setCHover(false), 180); }}
+                    onKeyDown={(e)=>{ if (e.key === "Escape") { closeCourses(); cToggleRef.current && cToggleRef.current.focus(); } }}
+                    onBlur={(e)=>{ if (!e.currentTarget.contains(e.relatedTarget)) setCPinned(false); }}
+                  >
+                    <Link to="/offeredcourses" className={`cbn-link${onCourses?' cbn-active':''}`}>Courses</Link>
+                    <button type="button" ref={cToggleRef} className="cbn-mega-toggle"
+                      aria-expanded={coursesOpen} aria-controls="cbn-mega" aria-label="Show the courses menu"
+                      onClick={()=>{ if (coursesOpen) closeCourses(); else setCPinned(true); }}>
+                      <span className={`cbn-chevron${coursesOpen?' open':''}`} aria-hidden="true">▼</span>
+                    </button>
+
+                    {/* Always in the page, so search engines can follow every course link */}
+                    <div id="cbn-mega" className={`cbn-mega${coursesOpen?' open':''}`}>
+                      <nav aria-label="Courses">
+                        <div className="cbn-mega-in">
+                          <section className="cbn-mk" aria-labelledby="cbn-kids-h">
+                            <h3 className="cbn-mh" id="cbn-kids-h">
+                              <Link to={hubHref("kids")}>
+                                <span className="cbn-mh-ic"><FaChild aria-hidden="true"/></span>
+                                <span>Kids Courses<small>{KIDS_AGES}</small></span>
+                              </Link>
+                            </h3>
+                            <p className="cbn-mp">Fun, hands-on AI and tech courses for young learners.</p>
+                            <ul className="cbn-ml">
+                              {KIDS_COURSES.map(c=><CourseLink key={c.slug} c={c} blurb current={location.pathname} onGo={closeCourses}/>)}
+                            </ul>
+                            <Link to={hubHref("kids")} className="cbn-more" onClick={closeCourses}>All kids courses →</Link>
+                          </section>
+
+                          <section className="cbn-ma" aria-labelledby="cbn-adults-h">
+                            <h3 className="cbn-mh" id="cbn-adults-h">
+                              <Link to={hubHref("adults")}>
+                                <span className="cbn-mh-ic"><FaUserGraduate aria-hidden="true"/></span>
+                                <span>Adult Courses<small>Ages 16 and above</small></span>
+                              </Link>
+                            </h3>
+                            <p className="cbn-mp">Career-focused courses in AI, web, programming, security and business.</p>
+                            <div className="cbn-groups">
+                              {ADULT_GROUPS.map(g=>(
+                                <div className="cbn-g" key={g.group}>
+                                  <h4>{g.group}</h4>
+                                  <ul className="cbn-ml">
+                                    {g.courses.map(c=><CourseLink key={c.slug} c={c} current={location.pathname} onGo={closeCourses}/>)}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        </div>
+                        <div className="cbn-mega-foot">
+                          <Link to="/courses" onClick={closeCourses}>View all courses with fees and details →</Link>
+                          <a href={waHref} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true"/> Not sure which course? Ask us on WhatsApp</a>
+                        </div>
+                      </nav>
+                    </div>
+                  </div>
+                ) : (
+                  <Link key={link.path} to={link.path}
+                    className={`cbn-link${isActive(link.path)?' cbn-active':''}`}>
+                    {link.text}
+                  </Link>
+                )
               ))}
 
               {/* Store dropdown */}
@@ -457,9 +620,37 @@ function NavigationBar() {
                     initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}}
                     transition={{delay:i*0.06+0.05}}
                   >
-                    <Link to={link.path} className={`cbn-mobile-link${isActive(link.path)?' cbn-active':''}`}>
-                      {link.text}
-                    </Link>
+                    {link.path === "/offeredcourses" ? (
+                      <details className="cbn-acc">
+                        <summary className={`cbn-mobile-link${onCourses?' cbn-active':''}`}>Courses</summary>
+                        <div className="cbn-acc-body">
+                          <Link to="/courses" className="cbn-mobile-store-link">All courses with fees and details</Link>
+                          <details className="cbn-acc cbn-acc2">
+                            <summary>Kids Courses <small>{KIDS_AGES}</small></summary>
+                            <Link to={hubHref("kids")} className="cbn-mobile-store-link">All kids courses</Link>
+                            {KIDS_COURSES.map(c=>(
+                              <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.name}</Link>
+                            ))}
+                          </details>
+                          <details className="cbn-acc cbn-acc2">
+                            <summary>Adult Courses <small>16+</small></summary>
+                            <Link to={hubHref("adults")} className="cbn-mobile-store-link">All adult courses</Link>
+                            {ADULT_GROUPS.map(g=>(
+                              <div key={g.group}>
+                                <div className="cbn-mobile-section">{g.group}</div>
+                                {g.courses.map(c=>(
+                                  <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.name}</Link>
+                                ))}
+                              </div>
+                            ))}
+                          </details>
+                        </div>
+                      </details>
+                    ) : (
+                      <Link to={link.path} className={`cbn-mobile-link${isActive(link.path)?' cbn-active':''}`}>
+                        {link.text}
+                      </Link>
+                    )}
                   </motion.div>
                 ))}
 
