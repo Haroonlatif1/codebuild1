@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from "react-router-dom";
-import { FaUserGraduate, FaTimes, FaCertificate, FaBars, FaBolt, FaBook, FaRobot, FaStore, FaChild, FaGamepad, FaCode, FaBullhorn, FaShieldAlt, FaCogs, FaBrain, FaChartLine, FaMicrochip, FaMobileAlt, FaDatabase, FaLink, FaFileAlt, FaPalette, FaWhatsapp } from 'react-icons/fa';
+import { FaWhatsapp } from 'react-icons/fa';
+import { LuBot, LuGamepad2, LuCode, LuMegaphone, LuShieldCheck, LuSettings, LuBrain, LuTrendingUp, LuCpu, LuSmartphone, LuDatabase, LuLink, LuFileText, LuPalette, LuBookOpen, LuShoppingBag, LuChevronDown, LuMenu, LuX, LuArrowRight, LuBadgeCheck, LuGraduationCap, LuBaby, LuSearch, LuPhone } from 'react-icons/lu';
 import logo from '../components/logo.png';
-import { KIDS_COURSES, ADULT_GROUPS, KIDS_AGES, courseHref, hubHref } from './v2/courseCatalog';
+import { KIDS_AGES, courseHref, hubHref, useCatalog } from './v2/courseCatalog';
 import { SITE } from '../config/siteConfig';
 
 const css = `
@@ -344,6 +345,56 @@ const css = `
   .cbn-drawer { max-height: calc(100vh - var(--cbn-height)); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   @media (prefers-reduced-motion: reduce) { .cbn-mega, .cbn-acc > summary::after { transition: none; } }
 
+
+  /* ── readability and comfort (v3) ── */
+  .cbn-inner { max-width: 1320px; }
+  .cbn-link, .cbn-dropdown-trigger, .cbn-challenge-link { font-size: 12.5px; letter-spacing: 1.1px; padding: 8px 12px; }
+  .cbn-link::after, .cbn-dropdown-trigger::after, .cbn-challenge-link::after { left: 12px; right: 12px; bottom: 2px; height: 2px; border-radius: 2px; }
+  .cbn-btn { font-size: 12.5px; letter-spacing: 1.2px; padding: 10px 18px; border-radius: 8px; }
+  .cbn-btn svg { flex: none; }
+  .cbn-btn--fill svg { transition: transform .2s; }
+  .cbn-btn--fill:hover svg { transform: translateX(3px); }
+  .cbn-links { gap: 2px; }
+  .cbn-chevron { font-size: 0; display: inline-flex; align-items: center; color: rgba(255,165,0,0.75); }
+  .cbn-mega-toggle { width: 24px; height: 30px; }
+  .cbn-mc-ic svg, .cbn-mh-ic svg, .cbn-dd-icon svg, .cbn-ms-ic svg { width: 1em; height: 1em; }
+  .cbn-dd-icon { color: #fff; font-size: 18px; }
+  .cbn-dd-name { font-size: 14px; } .cbn-dd-desc { font-size: 12px; color: rgba(255,255,255,0.5); }
+  .cbn-dropdown-label { font-size: 10px; }
+  .cbn-ms-ic { display: inline-grid; place-items: center; color: var(--cbn-orange); font-size: 16px; }
+  .cbn-new-badge { font-size: 8.5px; padding: 3px 6px; }
+  .cbn-skip { position: absolute; left: 12px; top: -60px; z-index: 2000; padding: 10px 16px; background: var(--cbn-orange); color: #0a0a0f !important; font-weight: 800; border-radius: 0 0 8px 8px; text-decoration: none !important; transition: top .15s; }
+  .cbn-skip:focus { top: 0; }
+  .cbn-bar a:focus-visible, .cbn-bar button:focus-visible, .cbn-bar input:focus-visible { outline: 2px solid var(--cbn-orange); outline-offset: 2px; }
+
+  .cbn-msearch { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-bottom: 1px solid rgba(255,255,255,0.06); color: rgba(255,165,0,0.8); }
+  .cbn-msearch input { flex: 1; min-width: 0; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; color: #fff; padding: 10px 14px; font: 600 14px "Dosis", sans-serif; }
+  .cbn-msearch input::placeholder { color: rgba(255,255,255,0.4); }
+  .cbn-mnone { font-size: 13px; color: rgba(255,255,255,0.65); white-space: nowrap; } .cbn-mnone a { color: var(--cbn-orange); }
+  .cbn-mc-name { font-size: 14.5px; } .cbn-mc-desc { font-size: 12px; color: rgba(255,255,255,0.5); }
+  .cbn-more, .cbn-mega-foot a { display: inline-flex; align-items: center; gap: 6px; }
+
+  .cbn-m-right { display: flex; align-items: center; gap: 10px; }
+  .cbn-m-enroll { display: none; padding: 9px 16px; border-radius: 8px; background: var(--cbn-orange); color: #0a0a0f !important; font: 800 12.5px "Dosis", sans-serif; letter-spacing: 1.2px; text-transform: uppercase; text-decoration: none !important; }
+  .cbn-toggle { width: 44px; height: 44px; border-radius: 10px; }
+  .cbn-mobile-link, .cbn-mobile-challenge { font-size: 15px; padding: 15px 24px; }
+  .cbn-mobile-store-link { font-size: 14px; padding: 13px 24px; }
+  .cbn-mobile-section { font-size: 10px; color: rgba(255,165,0,0.6); }
+  .cbn-mobile-top { padding-top: 14px; padding-bottom: 8px; }
+  .cbn-mobile-actions, .cbn-mobile-actions * { box-sizing: border-box; }
+  .cbn-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cbn-quick a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); color: #fff !important; text-decoration: none !important; font: 700 14px "Dosis", sans-serif; background: rgba(255,255,255,0.04); }
+  .cbn-quick a:first-child { border-color: rgba(37,211,102,0.5); color: #25d366 !important; }
+  @media (max-width: 1100px) { .cbn-m-enroll { display: inline-flex; } }
+  @media (max-width: 360px) { .cbn-m-enroll { display: none; } }
+  @media (max-width: 1320px) and (min-width: 1101px) {
+    .cbn-btn-t { display: none; }
+    .cbn-actions .cbn-btn:not(.cbn-btn--fill) { padding: 10px 12px; }
+  }
+  @media (max-width: 1260px) and (min-width: 1101px) {
+    .cbn-link, .cbn-dropdown-trigger, .cbn-challenge-link { font-size: 12px; letter-spacing: .8px; padding: 8px 8px; }
+  }
+
   @keyframes cbn-drop { from{opacity:0;transform:translateX(-50%) translateY(-8px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
   @keyframes cbn-badge-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.97)} }
   @keyframes cbn-dot-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
@@ -359,13 +410,13 @@ const css = `
 
 /* ── Store dropdown items ── */
 const STORE_ITEMS = [
-  { path:"/products", icon:"🛒", iconBg:"rgba(255,165,0,0.12)", name:"All Products", desc:"Browse our full store" },
-  { path:"/products?cat=E-Book", icon:"📘", iconBg:"rgba(0,212,255,0.1)", name:"E-Books", desc:"Python, Web Dev, Data Science" },
-  { path:"/products?cat=Robotics+Kit", icon:"🤖", iconBg:"rgba(168,85,247,0.1)", name:"Robotics Kits", desc:"Arduino, Raspberry Pi & more" },
+  { path:"/products", icon:<LuShoppingBag aria-hidden="true" strokeWidth={1.8}/>, iconBg:"rgba(255,165,0,0.12)", name:"All Products", desc:"Browse our full store" },
+  { path:"/products?cat=E-Book", icon:<LuBookOpen aria-hidden="true" strokeWidth={1.8}/>, iconBg:"rgba(0,212,255,0.1)", name:"E-Books", desc:"Python, Web Dev, Data Science" },
+  { path:"/products?cat=Robotics+Kit", icon:<LuCpu aria-hidden="true" strokeWidth={1.8}/>, iconBg:"rgba(168,85,247,0.1)", name:"Robotics Kits", desc:"Arduino, Raspberry Pi & more" },
 ];
 
-const ICONS = { robot: FaRobot, game: FaGamepad, code: FaCode, megaphone: FaBullhorn, shield: FaShieldAlt, cogs: FaCogs, brain: FaBrain, chart: FaChartLine, chip: FaMicrochip, mobile: FaMobileAlt, database: FaDatabase, link: FaLink, file: FaFileAlt, palette: FaPalette };
-const CIcon = ({ name }) => { const I = ICONS[name] || FaBook; return <I aria-hidden="true" focusable="false" />; };
+const ICONS = { robot: LuBot, game: LuGamepad2, code: LuCode, megaphone: LuMegaphone, shield: LuShieldCheck, cogs: LuSettings, brain: LuBrain, chart: LuTrendingUp, chip: LuCpu, mobile: LuSmartphone, database: LuDatabase, link: LuLink, file: LuFileText, palette: LuPalette };
+const CIcon = ({ name }) => { const I = ICONS[name] || LuBookOpen; return <I aria-hidden="true" focusable="false" strokeWidth={1.8} />; };
 const waHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi CodeBuild Academy, I need help choosing a course.")}`;
 
 /* One course link. Real <a href> with descriptive text, so crawlers can follow it. */
@@ -386,6 +437,7 @@ function CourseLink({ c, blurb, current, onGo, cls = "cbn-mc" }) {
 }
 
 function NavigationBar() {
+  const { KIDS_COURSES, ADULT_GROUPS } = useCatalog();
   const [scrolled,    setScrolled]    = useState(false);
   const [mobileOpen,  setMobileOpen]  = useState(false);
   const [isMobile,    setIsMobile]    = useState(false);
@@ -395,6 +447,7 @@ function NavigationBar() {
   const coursesRef = useRef(null), cTimer = useRef(0), cToggleRef = useRef(null);
   const coursesOpen = cHover || cPinned;
   const closeCourses = () => { clearTimeout(cTimer.current); setCHover(false); setCPinned(false); };
+  const [cq, setCq] = useState('');
   const storeRef = useRef(null);
   const location = useLocation();
 
@@ -410,6 +463,18 @@ function NavigationBar() {
     window.addEventListener('scroll', onScroll);
     return () => { window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll); };
   }, []);
+
+  // Lock page scroll while the phone menu is open, and let Escape close menus
+  useEffect(() => {
+    document.body.style.overflow = (mobileOpen && isMobile) ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileOpen, isMobile]);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') { setMobileOpen(false); setStoreOpen(false); } };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, []);
+  useEffect(() => { if (!coursesOpen) setCq(''); }, [coursesOpen]);
 
   useEffect(() => { setMobileOpen(false); setStoreOpen(false); closeCourses(); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -430,6 +495,12 @@ function NavigationBar() {
     { path:"/blog",           text:"Blog"     },
   ];
 
+  const qn = cq.trim().toLowerCase();
+  const hit = (c) => !qn || (c.name + ' ' + (c.blurb || '')).toLowerCase().includes(qn);
+  const fKids = KIDS_COURSES.filter(hit);
+  const fGroups = ADULT_GROUPS.map(g => ({ ...g, courses: g.courses.filter(hit) })).filter(g => g.courses.length);
+  const skip = (e) => { e.preventDefault(); const m = document.querySelector('main') || document.getElementById('root'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); m.scrollIntoView(); } };
+
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path.split("?")[0]);
   const isStoreActive = location.pathname === "/products";
   const onCourses = location.pathname.startsWith('/courses') || location.pathname.startsWith('/offeredcourses') || location.pathname.startsWith('/ai-kids-enroll');
@@ -448,6 +519,7 @@ function NavigationBar() {
       </AnimatePresence>
 
       <nav className={`cbn-bar${scrolled?' cbn-scrolled':''}`}>
+        <a href="#main" className="cbn-skip" onClick={skip}>Skip to main content</a>
         <div className="cbn-inner">
 
           {/* Brand */}
@@ -473,37 +545,42 @@ function NavigationBar() {
                     <button type="button" ref={cToggleRef} className="cbn-mega-toggle"
                       aria-expanded={coursesOpen} aria-controls="cbn-mega" aria-label="Show the courses menu"
                       onClick={()=>{ if (coursesOpen) closeCourses(); else setCPinned(true); }}>
-                      <span className={`cbn-chevron${coursesOpen?' open':''}`} aria-hidden="true">▼</span>
+                      <span className={`cbn-chevron${coursesOpen?' open':''}`} aria-hidden="true"><LuChevronDown size={15} strokeWidth={2.2}/></span>
                     </button>
 
                     {/* Always in the page, so search engines can follow every course link */}
                     <div id="cbn-mega" className={`cbn-mega${coursesOpen?' open':''}`}>
                       <nav aria-label="Courses">
+                        <div className="cbn-msearch">
+                          <LuSearch aria-hidden="true" size={17}/>
+                          <input type="search" value={cq} onChange={(e)=>setCq(e.target.value)} placeholder="Find a course, e.g. Python, AI, Web" aria-label="Search courses" autoComplete="off"/>
+                          {qn && fKids.length===0 && fGroups.length===0 && <span className="cbn-mnone">No match. <Link to="/courses" onClick={closeCourses}>See all courses</Link></span>}
+                        </div>
                         <div className="cbn-mega-in">
                           <section className="cbn-mk" aria-labelledby="cbn-kids-h">
                             <h3 className="cbn-mh" id="cbn-kids-h">
                               <Link to={hubHref("kids")}>
-                                <span className="cbn-mh-ic"><FaChild aria-hidden="true"/></span>
+                                <span className="cbn-mh-ic"><LuBaby aria-hidden="true" strokeWidth={1.8}/></span>
                                 <span>Kids Courses<small>{KIDS_AGES}</small></span>
                               </Link>
                             </h3>
                             <p className="cbn-mp">Fun, hands-on AI and tech courses for young learners.</p>
                             <ul className="cbn-ml">
-                              {KIDS_COURSES.map(c=><CourseLink key={c.slug} c={c} blurb current={location.pathname} onGo={closeCourses}/>)}
+                              {fKids.map(c=><CourseLink key={c.slug} c={c} blurb current={location.pathname} onGo={closeCourses}/>)}
                             </ul>
-                            <Link to={hubHref("kids")} className="cbn-more" onClick={closeCourses}>All kids courses →</Link>
+                            <Link to={hubHref("kids")} className="cbn-more" onClick={closeCourses}>All kids courses <LuArrowRight aria-hidden="true" size={13}/></Link>
                           </section>
 
                           <section className="cbn-ma" aria-labelledby="cbn-adults-h">
                             <h3 className="cbn-mh" id="cbn-adults-h">
                               <Link to={hubHref("adults")}>
-                                <span className="cbn-mh-ic"><FaUserGraduate aria-hidden="true"/></span>
+                                <span className="cbn-mh-ic"><LuGraduationCap aria-hidden="true" strokeWidth={1.8}/></span>
                                 <span>Adult Courses<small>Ages 16 and above</small></span>
                               </Link>
                             </h3>
                             <p className="cbn-mp">Career-focused courses in AI, web, programming, security and business.</p>
                             <div className="cbn-groups">
-                              {ADULT_GROUPS.map(g=>(
+                              {fGroups.map(g=>(
                                 <div className="cbn-g" key={g.group}>
                                   <h4>{g.group}</h4>
                                   <ul className="cbn-ml">
@@ -515,7 +592,7 @@ function NavigationBar() {
                           </section>
                         </div>
                         <div className="cbn-mega-foot">
-                          <Link to="/courses" onClick={closeCourses}>View all courses with fees and details →</Link>
+                          <Link to="/courses" onClick={closeCourses}>View all courses with fees and details <LuArrowRight aria-hidden="true" size={15}/></Link>
                           <a href={waHref} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true"/> Not sure which course? Ask us on WhatsApp</a>
                         </div>
                       </nav>
@@ -533,11 +610,10 @@ function NavigationBar() {
               <div className="cbn-dropdown-wrap" ref={storeRef}>
                 <button
                   className={`cbn-dropdown-trigger${storeOpen?' open':''}${isStoreActive?' open':''}`}
-                  onClick={()=>setStoreOpen(o=>!o)}
+                  onClick={()=>setStoreOpen(o=>!o)} aria-expanded={storeOpen} aria-haspopup="true"
                 >
-                  <FaStore size={10} style={{color:'#ffa500',flexShrink:0}}/>
                   Store
-                  <span className={`cbn-chevron${storeOpen?' open':''}`}>▼</span>
+                  <span className={`cbn-chevron${storeOpen?' open':''}`} aria-hidden="true"><LuChevronDown size={14} strokeWidth={2.2}/></span>
                 </button>
 
                 <AnimatePresence>
@@ -578,7 +654,6 @@ function NavigationBar() {
               {/* Daily Challenge */}
               <Link to="/daily-challenge"
                 className={`cbn-challenge-link${isActive('/daily-challenge')?' cbn-active':''}`}>
-                <FaBolt size={10} style={{color:'#ffa500',flexShrink:0}}/>
                 Daily Challenge
                 <span className="cbn-new-badge">
                   <span className="cbn-new-badge-dot"/>LIVE
@@ -590,31 +665,39 @@ function NavigationBar() {
           {/* Desktop action buttons */}
           {!isMobile && (
             <div className="cbn-actions">
-              <Link to="/Certificate-verification" className="cbn-btn">
-                <FaCertificate size={12}/> Verify Certificate
+              <Link to="/Certificate-verification" className="cbn-btn" title="Verify Certificate" aria-label="Verify Certificate">
+                <LuBadgeCheck size={16} strokeWidth={2} aria-hidden="true"/> <span className="cbn-btn-t">Verify Certificate</span>
               </Link>
               <Link to="/" className="cbn-btn cbn-btn--fill">
-                <FaUserGraduate size={12}/> Enroll Now
+                Enroll Now <LuArrowRight size={16} strokeWidth={2.2} aria-hidden="true"/>
               </Link>
             </div>
           )}
 
           {/* Mobile toggle */}
           {isMobile && (
-            <button className="cbn-toggle" onClick={()=>setMobileOpen(o=>!o)} aria-label="Menu">
-              {mobileOpen ? <FaTimes color="#ffa500" size={18}/> : <FaBars color="#ffa500" size={18}/>}
-            </button>
+            <div className="cbn-m-right"><Link to="/" className="cbn-m-enroll">Enroll</Link>
+            <button className="cbn-toggle" onClick={()=>setMobileOpen(o=>!o)} aria-label={mobileOpen?"Close menu":"Open menu"} aria-expanded={mobileOpen} aria-controls="cbn-drawer">
+              {mobileOpen ? <LuX color="#ffa500" size={22} aria-hidden="true"/> : <LuMenu color="#ffa500" size={22} aria-hidden="true"/>}
+            </button></div>
           )}
         </div>
 
         {/* Mobile drawer */}
         <AnimatePresence>
           {mobileOpen && isMobile && (
-            <motion.div className="cbn-drawer"
+            <motion.div className="cbn-drawer" id="cbn-drawer"
               initial={{opacity:0,height:0}} animate={{opacity:1,height:'auto'}}
               exit={{opacity:0,height:0}} transition={{duration:0.28,ease:[0.22,1,0.36,1]}}
             >
               <div className="cbn-drawer-inner">
+                <div className="cbn-mobile-actions cbn-mobile-top">
+                  <Link to="/" className="cbn-btn cbn-btn--fill cbn-btn--mobile">Enroll Now <LuArrowRight size={16} strokeWidth={2.2} aria-hidden="true"/></Link>
+                  <div className="cbn-quick">
+                    <a href={waHref} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true"/> WhatsApp</a>
+                    <a href="tel:+923284452954"><LuPhone aria-hidden="true" size={16}/> Call</a>
+                  </div>
+                </div>
                 {navLinks.map((link,i)=>(
                   <motion.div key={link.path}
                     initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}}
@@ -656,11 +739,11 @@ function NavigationBar() {
 
                 {/* Store section in mobile */}
                 <motion.div initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}} transition={{delay:0.28}}>
-                  <div className="cbn-mobile-section">🛒 Store</div>
+                  <div className="cbn-mobile-section">Store</div>
                   {STORE_ITEMS.map(item=>(
                     <Link key={item.path} to={item.path.split("?")[0]}
                       className={`cbn-mobile-store-link${isActive(item.path.split("?")[0])?' cbn-active':''}`}>
-                      <span style={{fontSize:16}}>{item.icon}</span>
+                      <span className="cbn-ms-ic">{item.icon}</span>
                       {item.name}
                     </Link>
                   ))}
@@ -671,7 +754,7 @@ function NavigationBar() {
                   <Link to="/daily-challenge"
                     className={`cbn-mobile-challenge${isActive('/daily-challenge')?' cbn-active':''}`}>
                     <div className="cbn-mobile-challenge-left">
-                      <FaBolt size={11} color="#ffa500"/> Daily Challenge
+                      Daily Challenge
                     </div>
                     <span className="cbn-new-badge"><span className="cbn-new-badge-dot"/>LIVE</span>
                   </Link>
@@ -680,12 +763,7 @@ function NavigationBar() {
                 <div className="cbn-mobile-divider"/>
 
                 <motion.div className="cbn-mobile-actions" initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.4}}>
-                  <Link to="/Certificate-verification" className="cbn-btn cbn-btn--mobile">
-                    <FaCertificate size={12}/> Verify Certificate
-                  </Link>
-                  <Link to="/" className="cbn-btn cbn-btn--fill cbn-btn--mobile">
-                    <FaUserGraduate size={12}/> Enroll Now
-                  </Link>
+                  <Link to="/Certificate-verification" className="cbn-btn cbn-btn--mobile"><LuBadgeCheck size={16} strokeWidth={2} aria-hidden="true"/> Verify Certificate</Link>
                 </motion.div>
               </div>
             </motion.div>

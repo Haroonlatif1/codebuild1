@@ -6,7 +6,7 @@ import { SITE } from "../../config/siteConfig";
 import { ORG, SITE_URL } from "../../config/entity";
 import { FaqBlock, generalFaq, allFaq, faqNode } from "./CourseFaq";
 import { orgNode, LastUpdated } from "./schema";
-import { ALL, KIDS_AGES, courseHref, hubHref, feeOf } from "./courseCatalog";
+import { KIDS_AGES, useCatalog, courseHref, hubHref, feeOf } from "./courseCatalog";
 
 /**
  * /courses – one page with every course: a fee and duration table, then full details for each course.
@@ -64,6 +64,7 @@ const css = `
 `;
 
 export default function AllCourses() {
+  const { ALL } = useCatalog();
   const [aud, setAud] = useState("all");
   const [q, setQ] = useState("");
 
@@ -74,7 +75,7 @@ export default function AllCourses() {
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     return ALL.filter((c) => (aud === "all" || c.audience === aud) && (!t || [c.name, c.group, clean(c.desc), c.learn.join(" ")].join(" ").toLowerCase().includes(t)));
-  }, [aud, q]);
+  }, [ALL, aud, q]);
 
   const groups = useMemo(() => {
     const m = new Map(); shown.forEach((c) => { if (!m.has(c.group)) m.set(c.group, []); m.get(c.group).push(c); }); return [...m.entries()];

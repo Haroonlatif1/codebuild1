@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { priceOf } from "./courses";
+import { supabase } from "../supabase/SupabaseClient";
 import { KIDS_OFFER } from "../../config/siteConfig";
 
 // One list of every course, used by the navbar mega menu, the /courses/... pages and the sitemap.
@@ -135,6 +137,7 @@ export const courseHref = (c) => `/courses/${c.slug}`;
 
 /** Fee for a course: { original, price, off } or null. AI for Kids uses the live offer from siteConfig; the others use courses.js. */
 export const feeOf = (c) => {
+  if (c.fee && c.fee.price) return c.fee;   // set from the admin panel
   if (c.slug === "ai-for-kids" && KIDS_OFFER && KIDS_OFFER.price) {
     const o = KIDS_OFFER.originalPrice > KIDS_OFFER.price ? KIDS_OFFER.originalPrice : null;
     return { original: o, price: KIDS_OFFER.price, off: o ? Math.round(((o - KIDS_OFFER.price) / o) * 100) : 0 };
@@ -142,3 +145,78 @@ export const feeOf = (c) => {
   return c.label ? priceOf(c.label) : null;
 };
 export const hubHref = (aud) => `/courses/${aud}`;
+
+/* ───────────────────────── Editable from the admin panel ─────────────────────────
+ * The lists above are the defaults. Rows in the Supabase table `course_overrides`
+ * (see course_overrides.sql) replace fields of a default course, hide it, or add a
+ * new course. useCatalog() returns the merged lists; until the table has loaded
+ * (or if it does not exist) the defaults are used, so the site never breaks.
+ */
+const has = (v) => v !== null && v !== undefined && v !== "";
+
+export function mergeCatalog(rows = []) {
+  const byRow = new Map(rows.map((r) => [r.slug, r]));
+  const apply = (c, aud, group) => {
+    const r = byRow.get(c.slug);
+    if (!r) return { ...c, audience: aud, group };
+    return {
+      ...c, audience: aud, group,
+      name: has(r.name) ? r.name : c.name,
+      blurb: has(r.blurb) ? r.blurb : c.blurb,
+      desc: has(r.description) ? r.description : c.desc,
+      duration: has(r.duration) ? r.duration : c.duration,
+      tag: r.tag === null || r.tag === undefined ? c.tag : r.tag,
+      learn: Array.isArray(r.learn) && r.learn.length ? r.learn : c.learn,
+      fee: r.fee_price ? { price: Number(r.fee_price), original: r.fee_original > r.fee_price ? Number(r.fee_original) : null, off: r.fee_original > r.fee_price ? Math.round(((r.fee_original - r.fee_price) / r.fee_original) * 100) : 0 } : null,
+      faq: Array.isArray(r.faq) ? r.faq.filter((x) => x && x.q && x.a) : [],
+      icon: has(r.icon) ? r.icon : c.icon,
+      image: r.image || "", gallery: Array.isArray(r.gallery) ? r.gallery.filter(Boolean) : [], video: r.video || "",
+      seoTitle: r.seo_title || "", seoDesc: r.seo_description || "",
+      hidden: !!r.hidden, edited: true,
+    };
+  };
+  const everything = [
+    ...KIDS_COURSES.map((c) => apply(c, "kids", "Kids Courses")),
+    ...ADULT_GROUPS.flatMap((g) => g.courses.map((c) => apply(c, "adults", g.group))),
+  ];
+  const known = new Set(everything.map((c) => c.slug));
+  rows.filter((r) => r.is_custom && !known.has(r.slug)).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).forEach((r) => {
+    const aud = r.audience === "kids" ? "kids" : "adults";
+    everything.push(apply({ slug: r.slug, name: r.name || r.slug, label: null, icon: "book", tag: "", blurb: "", desc: "", learn: [], duration: null, custom: true }, aud, aud === "kids" ? "Kids Courses" : (r.grp || "More Courses")));
+  });
+  const visible = everything.filter((c) => !c.hidden);
+  const kids = visible.filter((c) => c.audience === "kids");
+  const groups = [];
+  visible.filter((c) => c.audience === "adults").forEach((c) => {
+    let g = groups.find((x) => x.group === c.group);
+    if (!g) groups.push((g = { group: c.group, courses: [] }));
+    g.courses.push(c);
+  });
+  return { KIDS_COURSES: kids, ADULT_GROUPS: groups, ALL: visible, everything, bySlug: (slug) => visible.find((c) => c.slug === slug) };
+}
+
+const DEFAULTS = mergeCatalog([]);
+let rowsCache = null, merged = DEFAULTS, inflight = null;
+const subs = new Set();
+const emit = () => subs.forEach((f) => f());
+
+/** Fetch the overrides (once). Call refreshCatalog() after saving in the admin. */
+export function refreshCatalog() {
+  inflight = Promise.resolve(supabase.from("course_overrides").select("*"))
+    .then(({ data, error }) => { rowsCache = error ? [] : data || []; merged = mergeCatalog(rowsCache); })
+    .catch(() => { rowsCache = []; merged = DEFAULTS; })
+    .then(() => { emit(); });
+  return inflight;
+}
+
+/** { KIDS_COURSES, ADULT_GROUPS, ALL, bySlug, ready } with admin edits applied. */
+export function useCatalog() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const f = () => tick((n) => n + 1);
+    subs.add(f);
+    if (rowsCache === null && !inflight) refreshCatalog();
+    return () => { subs.delete(f); };
+  }, []);
+  return { ...merged, ready: rowsCache !== null };
+}

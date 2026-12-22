@@ -1,387 +1,123 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FiMail, FiPhone, FiMapPin, FiExternalLink } from 'react-icons/fi';
-import { FaFacebook, FaTwitter, FaLinkedin, FaInstagram, FaGithub } from 'react-icons/fa';
+import React from "react";
+import { Link } from "react-router-dom";
+import LegalPage, { Contact } from "./v2/LegalPage";
+import { SITE_URL } from "../config/entity";
 
-const PrivacyPolicy = () => {
-  const [isVisible, setIsVisible] = useState(false);
+// Bump this date whenever you change the policy text.
+const UPDATED = "2026-12-22";
 
-  useEffect(() => {
-    setIsVisible(true);
-    return () => setIsVisible(false);
-  }, []);
+const sections = [
+  { id: "who-we-are", title: "Who we are", body: (<>
+    <p>CodeBuild Academy is an IT training institute based in Lahore, Pakistan. We teach live online courses to children and adults in Pakistan and other countries. We are responsible for the personal data described on this page, which covers <a href={SITE_URL}>{SITE_URL.replace("https://", "")}</a> and the services we run through it.</p>
+  </>) },
+  { id: "data-we-collect", title: "What information we collect", body: (<>
+    <h3>Information you give us</h3>
+    <ul>
+      <li><b>Enrollment and demo forms:</b> name, email, phone or WhatsApp number, city and country, the course and batch you choose. For kids courses, we also ask for the child's name and age and a parent or guardian's contact details.</li>
+      <li><b>Payment proof:</b> a screenshot of your bank, JazzCash or Easypaisa transfer, so we can confirm your payment.</li>
+      <li><b>Messages:</b> what you send through the contact form, email or WhatsApp.</li>
+      <li><b>Store orders:</b> name, contact and delivery details for digital products you buy from our store.</li>
+      <li><b>Reviews, competitions and challenges:</b> anything you choose to submit, such as a testimonial, a video review or a competition entry.</li>
+      <li><b>Certificate checks:</b> the certificate number you type into our verification page.</li>
+    </ul>
+    <h3>Information we collect automatically</h3>
+    <ul>
+      <li>Device and browser type, pages you view, and the approximate location of your internet connection.</li>
+      <li>Small files stored in your browser (see <a href="#cookies">Cookies</a>).</li>
+    </ul>
+    <h3>Information from your learning</h3>
+    <ul><li>Attendance, practice and assessment results, and progress in a course.</li></ul>
+    <p>We do not collect card numbers. See <a href="#payments">Payments</a>.</p>
+  </>) },
+  { id: "how-we-use", title: "How we use your information", body: (<>
+    <table className="lg-tbl">
+      <thead><tr><th>What we do</th><th>Why we are allowed to</th></tr></thead>
+      <tbody>
+        <tr><td>Enroll you, confirm payment, run classes and issue certificates</td><td>It is needed to provide the course you asked for</td></tr>
+        <tr><td>Answer your questions and send class timings and joining links</td><td>It is needed for your enrollment, or you asked us to</td></tr>
+        <tr><td>Show student testimonials, results or photos</td><td>You gave us permission</td></tr>
+        <tr><td>Keep the site secure and improve our courses and pages</td><td>It is in our legitimate interest to run a safe, useful service</td></tr>
+        <tr><td>Keep records, such as for certificate verification</td><td>Legal and business record keeping</td></tr>
+      </tbody>
+    </table>
+    <p>We send messages about your own course and enrollment. We only send marketing or offers if you agree, and you can ask us to stop at any time.</p>
+  </>) },
+  { id: "children", title: "Children's privacy", body: (<>
+    <p>Our kids courses are for children aged 6 to 16. A parent or guardian should complete the enrollment, and we ask for their contact details. We use a child's information only to run the course, keep in touch with the parent and issue the certificate. We do not use children's data for advertising.</p>
+    <p>If you are a parent and want to see, correct or delete your child's information, <a href="#contact">contact us</a> and we will help.</p>
+  </>) },
+  { id: "payments", title: "Payments", body: (<>
+    <p>You pay by bank transfer, JazzCash or Easypaisa and send us a screenshot as proof. We do not ask for or store debit or credit card numbers on this website. Your bank or wallet provider handles your payment details under its own privacy policy. We keep the payment screenshot only to confirm and record your enrollment.</p>
+  </>) },
+  { id: "sharing", title: "Who we share information with", body: (<>
+    <p>We do not sell your personal information. We share it only with:</p>
+    <ul>
+      <li><b>Service providers</b> that help us run the site and classes, such as our website hosting and database provider, messaging apps like WhatsApp, and video tools like YouTube. They may only use your data to provide their service to us.</li>
+      <li><b>Instructors and staff</b> who need it to teach you or support you.</li>
+      <li><b>Authorities</b>, if the law requires it or to protect our rights and the safety of others.</li>
+    </ul>
+    <p>We show a student's name, photo, video or review publicly only with their permission (or a parent's permission for a child).</p>
+  </>) },
+  { id: "cookies", title: "Cookies and similar technologies", body: (<>
+    <p>Cookies and browser storage are small pieces of data saved on your device. We use them for:</p>
+    <ul>
+      <li><b>Essential things:</b> keeping an admin or student login active and remembering that you already saw a pop-up.</li>
+      <li><b>Preferences:</b> such as your chosen language on testimonials.</li>
+      <li><b>Understanding use:</b> if we use analytics tools, they give us combined figures about visits and popular pages, not your identity.</li>
+    </ul>
+    <p>Videos from YouTube load only after you press play. When they do, YouTube may set its own cookies. You can block or delete cookies in your browser settings. Some parts of the site may not work without essential ones.</p>
+  </>) },
+  { id: "transfers", title: "Where your data is stored", body: (<>
+    <p>Our providers may store data on servers in other countries. Where we send data outside your country, we choose providers that protect it and we share only what is needed.</p>
+  </>) },
+  { id: "retention", title: "How long we keep it", body: (<>
+    <p>We keep enrollment, payment and certificate records for as long as needed to run your course, to verify your certificate in the future, and to meet legal and accounting needs. Enquiry messages are kept for a reasonable time and then deleted. You can ask us to delete your data sooner, and we will, unless we must keep it by law or to prove a certificate.</p>
+  </>) },
+  { id: "security", title: "How we protect it", body: (<>
+    <p>The website uses an encrypted connection (HTTPS). Access to student records is limited to staff who need it, and admin areas need a login. No online service is completely secure, so please use a strong password and tell us at once if you think your account was misused.</p>
+  </>) },
+  { id: "your-rights", title: "Your choices and rights", body: (<>
+    <p>You can ask us to:</p>
+    <ul>
+      <li>show you the personal data we hold about you,</li>
+      <li>correct data that is wrong,</li>
+      <li>delete your data,</li>
+      <li>limit or stop how we use it, or send it to you in a usable format,</li>
+      <li>stop marketing messages, and withdraw any permission you gave.</li>
+    </ul>
+    <p>If you live in Ireland or the European Economic Area, these rights come from the GDPR, and you may also complain to your local data protection authority. Write to us and we will reply as soon as we can, usually within 30 days.</p>
+  </>) },
+  { id: "links", title: "Other websites", body: (<>
+    <p>Our site links to places we do not control, such as Facebook, LinkedIn, YouTube, Instagram and WhatsApp. Their privacy practices are their own, so please read their policies.</p>
+  </>) },
+  { id: "changes", title: "Changes to this policy", body: (<>
+    <p>If we change this policy we will update the date at the top of this page. For big changes we will also tell enrolled students.</p>
+  </>) },
+  { id: "contact", title: "Contact us about privacy", body: (<>
+    <p>Questions or requests about your data? Reach us here:</p>
+    <Contact />
+  </>) },
+];
 
-  // Floating elements animation
-  const floatingVariants = {
-    initial: { y: 0, x: 0 },
-    animate: {
-      y: [0, -20, 0],
-      x: [0, 10, 0],
-      transition: {
-        duration: 15,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }
-    }
-  };
-
-  const floatingVariants2 = {
-    initial: { y: 0, x: 0 },
-    animate: {
-      y: [0, 30, 0],
-      x: [0, -15, 0],
-      transition: {
-        duration: 20,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }
-    }
-  };
-
-  const floatingVariants3 = {
-    initial: { y: 0, x: 0 },
-    animate: {
-      y: [0, -40, 0],
-      x: [0, 20, 0],
-      transition: {
-        duration: 25,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }
-    }
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        when: "beforeChildren"
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    }
-  };
-
+export default function PrivacyPolicy() {
   return (
-    <div className="privacy-policy-container">
-      {/* Floating background elements */}
-      <motion.div 
-        className="floating-item item-1"
-        variants={floatingVariants}
-        initial="initial"
-        animate="animate"
-      />
-      <motion.div 
-        className="floating-item item-2"
-        variants={floatingVariants2}
-        initial="initial"
-        animate="animate"
-      />
-      <motion.div 
-        className="floating-item item-3"
-        variants={floatingVariants3}
-        initial="initial"
-        animate="animate"
-      />
-
-      <motion.div 
-        className="privacy-content"
-        initial="hidden"
-        animate={isVisible ? "visible" : "hidden"}
-        variants={containerVariants}
-      >
-        <motion.div className="privacy-header" variants={itemVariants}>
-          <h1>Privacy <span className="highlight">Policy</span></h1>
-          <p>Last Updated: Jan 15, 2026</p>
-        </motion.div>
-
-        <motion.div className="privacy-body" variants={containerVariants}>
-          <motion.section variants={itemVariants}>
-            <h2>1. Information We Collect</h2>
-            <p>
-              We collect information when you register on our site, enroll in courses, 
-              subscribe to our newsletter, or fill out a form. This may include:
-            </p>
-            <ul>
-              <li>Name, email address, and contact details</li>
-              <li>Payment information for course purchases (with your consent)</li>
-              <li>Technical data like IP address and browser type</li>
-              <li>Course progress and performance data</li>
-            </ul>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>2. How We Use Your Information</h2>
-            <p>
-              The information we collect may be used to:
-            </p>
-            <ul>
-              <li>Personalize your learning experience</li>
-              <li>Process transactions and enrollments</li>
-              <li>Improve our website and course offerings</li>
-              <li>Send periodic emails regarding your courses</li>
-              <li>Provide customer support</li>
-            </ul>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>3. Data Protection</h2>
-            <p>
-              We implement security measures to maintain the safety of your personal 
-              information. All sensitive/credit information is transmitted via Secure 
-              Socket Layer (SSL) technology and encrypted in our payment gateway providers' 
-              databases.
-            </p>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>4. Cookies</h2>
-            <p>
-              We use cookies to understand and save your preferences for future visits and 
-              compile aggregate data about site traffic and interaction. You can choose to 
-              disable cookies through your browser settings.
-            </p>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>5. Third-Party Disclosure</h2>
-            <p>
-              We do not sell, trade, or transfer your personally identifiable information 
-              to outside parties except trusted third parties who assist us in operating our 
-              website, conducting our business, or servicing you, so long as those parties 
-              agree to keep this information confidential.
-            </p>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>6. Your Rights</h2>
-            <p>
-              You have the right to:
-            </p>
-            <ul>
-              <li>Access the personal data we hold about you</li>
-              <li>Request correction of inaccurate data</li>
-              <li>Request deletion of your data</li>
-              <li>Object to processing of your data</li>
-              <li>Request restriction of processing</li>
-              <li>Request data portability</li>
-            </ul>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>7. Changes to This Policy</h2>
-            <p>
-              We may update this Privacy Policy from time to time. We will notify you of 
-              any changes by posting the new Privacy Policy on this page and updating the 
-              "Last Updated" date.
-            </p>
-          </motion.section>
-
-          <motion.section variants={itemVariants}>
-            <h2>8. Contact Us</h2>
-            <p>
-              If you have any questions about this Privacy Policy, please contact us:
-            </p>
-            <div className="contact-info">
-              <div className="contact-info-item">
-                <FiMail className="info-icon" />
-                <span>contact@codebuildacademy.com</span>
-              </div>
-              <div className="contact-info-item">
-                <FiPhone className="info-icon" />
-                <span>+92 328 4452954</span>
-              </div>
-            </div>
-          </motion.section>
-        </motion.div>
-      </motion.div>
-
-      <style jsx>{`
-        .privacy-policy-container {
-          position: relative;
-          min-height: 100vh;
-          width: 100%;
-          overflow: hidden;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          color: #fff;
-          padding: 2rem;
-          box-sizing: border-box;
-          background: #0a0a0a;
-        }
-
-        .privacy-content {
-          width: 100%;
-          max-width: 1200px;
-          z-index: 2;
-          position: relative;
-        }
-
-        .privacy-header {
-          text-align: center;
-          margin-bottom: 3rem;
-        }
-
-        .privacy-header h1 {
-          font-size: 4rem;
-          font-weight: 700;
-          margin-bottom: 1rem;
-          background: #ffa500;
-          -webkit-background-clip: text;
-          background-clip: text;
-          color: transparent;
-          text-shadow: 0 0 20px rgba(255, 165, 0, 0.3);
-        }
-
-        .highlight {
-          color: #ffa500;
-        }
-
-        .privacy-header p {
-          font-size: 1.2rem;
-          max-width: 600px;
-          margin: 0 auto;
-          opacity: 0.9;
-        }
-
-        .privacy-body {
-          background: rgba(30, 30, 30, 0.5);
-          backdrop-filter: blur(10px);
-          border-radius: 20px;
-          padding: 2.5rem;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-        }
-
-        section {
-          margin-bottom: 2.5rem;
-        }
-
-        h2 {
-          color: #ffa500;
-          margin-bottom: 1rem;
-          font-size: 1.8rem;
-        }
-
-        p, li {
-          line-height: 1.6;
-          margin-bottom: 0.8rem;
-          opacity: 0.9;
-        }
-
-        ul {
-          padding-left: 1.5rem;
-          margin: 1rem 0;
-        }
-
-        li {
-          margin-bottom: 0.5rem;
-        }
-
-        .contact-info {
-          display: flex;
-          flex-direction: column;
-          gap: 1rem;
-          margin-top: 1.5rem;
-        }
-
-        .contact-info-item {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          background: rgba(255, 255, 255, 0.05);
-          backdrop-filter: blur(5px);
-          padding: 1rem 1.5rem;
-          border-radius: 50px;
-          transition: all 0.3s ease;
-          max-width: 500px;
-          width: 100%;
-        }
-
-        .contact-info-item:hover {
-          background: rgba(255, 165, 0, 0.1);
-        }
-
-        .info-icon {
-          font-size: 1.2rem;
-          color: #ffa500;
-          min-width: 25px;
-        }
-
-        /* Floating Elements */
-        .floating-item {
-          position: absolute;
-          border-radius: 50%;
-          background: rgba(255, 165, 0, 0.1);
-          border: 1px solid rgba(255, 165, 0, 0.3);
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        .item-1 {
-          width: 100px;
-          height: 100px;
-          top: 20%;
-          left: 10%;
-        }
-
-        .item-2 {
-          width: 150px;
-          height: 150px;
-          bottom: 15%;
-          right: 10%;
-        }
-
-        .item-3 {
-          width: 70px;
-          height: 70px;
-          top: 60%;
-          left: 25%;
-        }
-
-        @media (max-width: 768px) {
-          .privacy-header h1 {
-            font-size: 3rem;
-          }
-          
-          .privacy-body {
-            padding: 1.5rem;
-          }
-          
-          h2 {
-            font-size: 1.5rem;
-          }
-        }
-
-        @media (max-width: 576px) {
-          .privacy-header h1 {
-            font-size: 2.5rem;
-          }
-          
-          .privacy-header p {
-            font-size: 1rem;
-          }
-          
-          .privacy-body {
-            padding: 1rem;
-          }
-        }
-      `}</style>
-    </div>
+    <LegalPage
+      path="/privacy-policy"
+      title="Privacy Policy"
+      seoTitle="Privacy Policy | CodeBuild Academy"
+      description="How CodeBuild Academy collects, uses and protects your information, including enrollment, payment proof, children's data, cookies and your rights."
+      kicker="CodeBuild Academy"
+      intro="This page explains in plain language what information we collect when you visit our website or join a course, why we collect it, and the choices you have."
+      updated={UPDATED}
+      key_points={[
+        "We collect only what we need to enroll you, teach you and issue your certificate.",
+        "We never sell your personal information.",
+        "We do not store card numbers. You pay by bank or wallet transfer and send us proof.",
+        "For kids courses, a parent or guardian enrolls the child and can ask us to show or delete the child's data.",
+        "You can ask to see, correct or delete your data at any time by email.",
+      ]}
+      sections={sections}
+      other={{ to: "/terms", label: "Read the Terms of Use" }}
+    />
   );
-};
-
-export default PrivacyPolicy;
+}

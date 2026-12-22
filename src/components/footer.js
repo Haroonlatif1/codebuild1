@@ -1,406 +1,189 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaArrowRight } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { Link } from "react-router-dom";
+import {
+  FaFacebookF, FaLinkedinIn, FaYoutube, FaInstagram, FaWhatsapp, FaMapMarkerAlt, FaPhoneAlt, FaEnvelope,
+  FaChevronRight, FaVideo, FaCertificate, FaUserGraduate, FaArrowRight, FaHome, FaInfoCircle, FaPhone,
+  FaNewspaper, FaQuestionCircle, FaShieldAlt, FaBolt, FaStore, FaBookOpen,
+} from "react-icons/fa";
+import { useCatalog, courseHref, hubHref } from "./v2/courseCatalog";
+import { SITE } from "../config/siteConfig";
+import { ORG } from "../config/entity";
 
 /* ─── styles ──────────────────────────────────────────────────── */
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Dosis:wght@400;600;700;800&family=Bebas+Neue&display=swap');
+.cbf{position:relative;background:#06060d;color:rgba(255,255,255,.72);font-family:"Dosis",system-ui,sans-serif;margin:0;border-top:2px solid transparent;border-image:linear-gradient(90deg,transparent,#ffa500 30%,#7c3aed 70%,transparent) 1}
+.cbf::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(600px 300px at 12% 0%,rgba(255,165,0,.10),transparent 70%),
+  radial-gradient(500px 280px at 92% 100%,rgba(124,58,237,.12),transparent 70%),
+  linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px) 0 0/44px 44px;pointer-events:none}
+.cbf a{color:inherit;text-decoration:none}
+.cbf-in{position:relative;max-width:1180px;margin:0 auto;padding:0 20px}
 
-  /* ---------- footer wrapper ---------- */
-  .cbf-footer {
-    background: #0a0a0f;
-    color: #fff;
-    font-family: "Dosis", sans-serif;
-    position: relative;
-    overflow: hidden;
-    border-top: 1px solid rgba(255,165,0,0.15);
-  }
+/* call to action: plain band */
+.cbf-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin:40px 0 0;padding:22px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+.cbf-cta h2{margin:0 0 2px;font-size:1.35rem;color:#fff;font-weight:700;line-height:1.25}
+.cbf-cta p{margin:0;font-size:1rem;color:rgba(255,255,255,.65)}
+.cbf-cta-btns{display:flex;flex-wrap:wrap;gap:10px}
+.cbf-btn{display:inline-block;padding:11px 22px;border-radius:6px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.3);color:#fff!important;transition:background .2s,border-color .2s}
+.cbf-btn:hover{border-color:#ffa500;background:rgba(255,165,0,.1)}
+.cbf-btn.fill{background:#ffa500;border-color:#ffa500;color:#0a0a0f!important}
+.cbf-btn.fill:hover{background:#ffb733;border-color:#ffb733}
 
-  /* diagonal grid pattern */
-  .cbf-footer::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(255,165,0,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,165,0,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
-  }
+/* grid */
+.cbf-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.25fr;gap:34px;padding:36px 0 44px}
+@media(max-width:1060px){.cbf-grid{grid-template-columns:repeat(3,1fr)}.cbf-brand{grid-column:1/-1}}
+@media(max-width:640px){.cbf-grid{grid-template-columns:1fr 1fr;gap:28px 18px}.cbf-contact{grid-column:1/-1}}
+@media(max-width:420px){.cbf-grid{grid-template-columns:1fr}}
+.cbf .cbf-logo{display:inline-flex;align-items:center;gap:0;font-size:1.9rem;font-weight:700;letter-spacing:.04em;color:#fff;line-height:1}
+.cbf-logo em{font-style:normal;color:#ffa500}
+.cbf-tag{margin:14px 0 18px;font-size:1rem;line-height:1.6;max-width:36ch}
+.cbf-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.cbf-badges li{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);font-size:12.5px;font-weight:700;color:rgba(255,255,255,.85)}
+.cbf-badges svg{color:#ffa500;font-size:12px}
+.cbf-social{display:flex;gap:10px;margin:0;padding:0;list-style:none}
+.cbf-social a{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);font-size:16px;color:#fff;transition:transform .2s,background .2s,border-color .2s,color .2s}
+.cbf-social a:hover{transform:translateY(-3px);background:#ffa500;border-color:#ffa500;color:#0a0a0f}
+.cbf-social a.wa:hover{background:#25d366;border-color:#25d366}
 
-  /* orange glow orb bottom-left */
-  .cbf-footer::after {
-    content: "";
-    position: absolute;
-    width: 400px; height: 400px;
-    background: rgba(255,165,0,0.05);
-    border-radius: 50%;
-    filter: blur(100px);
-    bottom: -120px; left: -80px;
-    pointer-events: none;
-    z-index: 0;
-  }
+.cbf h3{display:flex;align-items:center;gap:10px;margin:4px 0 16px;font-size:12.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#fff}
+.cbf h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,165,0,.5),transparent)}
+.cbf-links{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.cbf-links a{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:1rem;color:rgba(255,255,255,.72);transition:color .2s,transform .2s}
+.cbf-links a svg{flex:none;width:14px;color:#ffa500;opacity:.85;font-size:12px}
+.cbf-links a .chev{font-size:9px;opacity:.5;transition:transform .2s,opacity .2s}
+.cbf-links a:hover{color:#fff;transform:translateX(3px)}
+.cbf-links a:hover .chev{opacity:1;transform:translateX(2px);color:#ffa500}
+.cbf-links a.more{color:#ffa500;font-weight:700}
 
-  /* ---------- top orange bar ---------- */
-  .cbf-footer-topbar {
-    height: 3px;
-    background: linear-gradient(90deg, #ffa500 0%, rgba(255,165,0,0.15) 60%, transparent 100%);
-  }
+.cbf-contact address{font-style:normal;display:grid;gap:12px}
+.cbf-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);transition:border-color .2s,background .2s;line-height:1.4}
+.cbf-row:hover{border-color:rgba(255,165,0,.5);background:rgba(255,165,0,.06)}
+.cbf-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,165,0,.14);color:#ffa500;font-size:13px}
+.cbf-row small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:1px}
+.cbf-row span,.cbf-row b{font-weight:600;color:#fff;font-size:.98rem;word-break:break-word}
 
-  /* ---------- main content ---------- */
-  .cbf-footer-body {
-    position: relative;
-    z-index: 1;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 56px 32px 40px;
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1.5fr;
-    gap: 40px;
-  }
-
-  /* ---------- brand col ---------- */
-  .cbf-footer-brand-name {
-    font-family: "Bebas Neue", sans-serif;
-    font-size: 36px;
-    letter-spacing: 3px;
-    line-height: 1;
-    margin-bottom: 14px;
-    color: #fff;
-  }
-  .cbf-footer-brand-name em {
-    color: #ffa500;
-    font-style: normal;
-  }
-  .cbf-footer-tagline {
-    font-size: 13px;
-    color: rgba(255,255,255,0.38);
-    line-height: 1.75;
-    margin-bottom: 24px;
-    max-width: 220px;
-  }
-
-  /* social pills */
-  .cbf-footer-socials {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .cbf-social-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.45);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 3px;
-    padding: 5px 12px;
-    text-decoration: none;
-    transition: color 0.2s, border-color 0.2s, background 0.2s;
-  }
-  .cbf-social-pill:hover {
-    color: #ffa500;
-    border-color: rgba(255,165,0,0.35);
-    background: rgba(255,165,0,0.05);
-  }
-
-  /* ---------- column headings ---------- */
-  .cbf-footer-col-title {
-    font-family: "Bebas Neue", sans-serif;
-    font-size: 18px;
-    letter-spacing: 2.5px;
-    color: #fff;
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .cbf-footer-col-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(255,165,0,0.3), transparent);
-  }
-
-  /* ---------- nav links ---------- */
-  .cbf-footer-nav {
-    list-style: none;
-    padding: 0; margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .cbf-footer-nav li a,
-  .cbf-footer-nav li span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: rgba(255,255,255,0.42);
-    text-decoration: none;
-    padding: 7px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-    transition: color 0.2s, padding-left 0.2s;
-    cursor: pointer;
-  }
-  .cbf-footer-nav li a:hover {
-    color: #ffa500;
-    padding-left: 6px;
-  }
-  .cbf-footer-nav .cbf-nav-arrow {
-    color: #ffa500;
-    font-size: 10px;
-    opacity: 0.6;
-    transition: opacity 0.2s, transform 0.2s;
-    flex-shrink: 0;
-  }
-  .cbf-footer-nav li a:hover .cbf-nav-arrow {
-    opacity: 1;
-    transform: translateX(3px);
-  }
-
-  /* ---------- contact ---------- */
-  .cbf-footer-contact {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .cbf-contact-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  .cbf-contact-icon-wrap {
-    width: 30px; height: 30px;
-    border-radius: 3px;
-    background: rgba(255,165,0,0.08);
-    border: 1px solid rgba(255,165,0,0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-top: 1px;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .cbf-contact-row:hover .cbf-contact-icon-wrap {
-    background: rgba(255,165,0,0.15);
-    border-color: rgba(255,165,0,0.35);
-  }
-  .cbf-contact-icon-wrap svg { color: #ffa500; }
-  .cbf-contact-text {
-    font-size: 13px;
-    color: rgba(255,255,255,0.42);
-    line-height: 1.65;
-    transition: color 0.2s;
-  }
-  .cbf-contact-row:hover .cbf-contact-text { color: rgba(255,255,255,0.75); }
-  .cbf-contact-text a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .cbf-contact-text a:hover { color: #ffa500; }
-
-  /* ---------- bottom bar ---------- */
-  .cbf-footer-bottom {
-    position: relative;
-    z-index: 1;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 18px 32px 28px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-top: 1px solid rgba(255,255,255,0.05);
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .cbf-copyright {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.2);
-  }
-  .cbf-copyright span { color: #ffa500; }
-  .cbf-bottom-links {
-    display: flex;
-    gap: 20px;
-  }
-  .cbf-bottom-links a {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.2);
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .cbf-bottom-links a:hover { color: #ffa500; }
-
-  /* ---------- responsive ---------- */
-  @media (max-width: 991px) {
-    .cbf-footer-body {
-      grid-template-columns: 1fr 1fr;
-      gap: 32px;
-      padding: 40px 24px 32px;
-    }
-  }
-  @media (max-width: 576px) {
-    .cbf-footer-body {
-      grid-template-columns: 1fr;
-      padding: 32px 20px 24px;
-    }
-    .cbf-footer-bottom {
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 16px 20px 24px;
-    }
-  }
+/* bottom bar */
+.cbf-bar{position:relative;border-top:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.35)}
+.cbf-bar .cbf-in{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.cbf-bar p{margin:0;font-size:14px}.cbf-bar p b{color:#ffa500;font-weight:700}
+.cbf-bar nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.cbf-bar nav a{font-size:14px;color:rgba(255,255,255,.65)}.cbf-bar nav a:hover{color:#ffa500}
+.cbf a:focus-visible{outline:2px solid #ffa500;outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){.cbf *{transition:none!important}}
 `;
 
-/* ─── animation variants ──────────────────────────────────────── */
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } }
-};
-const colVariants = {
-  hidden: { y: 24, opacity: 0 },
-  visible: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 90, damping: 18 } }
-};
-
-/* ─── data ────────────────────────────────────────────────────── */
-const quickLinks = [
-  { label: 'Home',       path: '/' },
-  { label: 'Courses',    path: '/offeredcourses' },
-  { label: 'About Us',   path: '/aboutus' },
-  { label: 'Contact Us', path: '/contactus' },
-];
-const resourceLinks = [
-  { label: 'Blog',           path: '/privacy-policy' },
-  { label: 'FAQs',           path: '/privacy-policy' },
-  { label: 'Terms of Use',   path: '/terms' },
-  { label: 'Privacy Policy', path: '/privacy-policy' },
-];
-const socialLinks = [
-  { label: 'Facebook',  href: 'https://www.facebook.com/profile.php?id=61563588339796' },
-  { label: 'LinkedIn',  href: 'https://www.linkedin.com/company/codebuild-academy' },
-  { label: 'YouTube',   href: 'https://www.youtube.com/@CodeBuildAcademy' },
-  { label: 'Instagram', href: 'https://www.instagram.com/codebuild1' },
+const socials = [
+  { label: "Facebook", href: ORG.sameAs[0], Icon: FaFacebookF },
+  { label: "LinkedIn", href: ORG.sameAs[1], Icon: FaLinkedinIn },
+  { label: "YouTube", href: ORG.sameAs[2], Icon: FaYoutube },
+  { label: "Instagram", href: ORG.sameAs[3], Icon: FaInstagram },
 ];
 
-/* ─── component ───────────────────────────────────────────────── */
-const Footer = () => (
-  <>
-    <style>{css}</style>
+const company = [
+  { label: "Home", to: "/", Icon: FaHome },
+  { label: "About us", to: "/aboutus", Icon: FaInfoCircle },
+  { label: "Contact us", to: "/contactus", Icon: FaPhone },
+  { label: "Blog", to: "/blog", Icon: FaNewspaper },
+  { label: "FAQs", to: "/courses", Icon: FaQuestionCircle },
+  { label: "Verify a certificate", to: "/Certificate-verification", Icon: FaCertificate },
+  { label: "Daily challenge", to: "/daily-challenge", Icon: FaBolt },
+  { label: "Store", to: "/Products", Icon: FaStore },
+];
 
-    <motion.footer
-      className="cbf-footer"
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.1 }}
-      variants={containerVariants}
-    >
-      <div className="cbf-footer-topbar" />
+const Footer = () => {
+  const { KIDS_COURSES, ADULT_GROUPS } = useCatalog();
+  const adults = ADULT_GROUPS.flatMap((g) => g.courses).slice(0, 7);
+  const wa = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi CodeBuild Academy, I want to know about your courses.")}`;
+  const year = new Date().getFullYear();
 
-      {/* ── main grid ── */}
-      <div className="cbf-footer-body">
+  return (
+    <footer className="cbf">
+      <style>{css}</style>
 
-        {/* brand */}
-        <motion.div variants={colVariants}>
-          <div className="cbf-footer-brand-name">Code<em>Build</em></div>
-          <p className="cbf-footer-tagline">
-            An international IT training institute — turning beginners into industry-ready professionals.
-          </p>
-          <div className="cbf-footer-socials">
-            {socialLinks.map(({ label, href }) => (
-              <a
-                key={label}
-                href={href}
-                className="cbf-social-pill"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {label}
-              </a>
-            ))}
+      <div className="cbf-in">
+
+        <section className="cbf-cta" aria-label="Get started">
+          <div>
+            <h2>Ready to start learning?</h2>
+            <p>Live online courses for kids and adults, with a certificate you can verify.</p>
           </div>
-        </motion.div>
-
-        {/* quick links */}
-        <motion.div variants={colVariants}>
-          <h5 className="cbf-footer-col-title">Navigate</h5>
-          <ul className="cbf-footer-nav">
-            {quickLinks.map(({ label, path }) => (
-              <li key={label}>
-                <Link to={path}>
-                  <FaArrowRight className="cbf-nav-arrow" size={9} />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-
-        {/* resources */}
-        <motion.div variants={colVariants}>
-          <h5 className="cbf-footer-col-title">Resources</h5>
-          <ul className="cbf-footer-nav">
-            {resourceLinks.map(({ label, path }) => (
-              <li key={label}>
-                <Link to={path}>
-                  <FaArrowRight className="cbf-nav-arrow" size={9} />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-
-        {/* contact */}
-        <motion.div variants={colVariants}>
-          <h5 className="cbf-footer-col-title">Get in Touch</h5>
-          <div className="cbf-footer-contact">
-            <motion.div className="cbf-contact-row" whileHover={{ x: 3 }} transition={{ type: 'spring', stiffness: 300 }}>
-              <div className="cbf-contact-icon-wrap"><FaMapMarkerAlt size={13} /></div>
-              <p className="cbf-contact-text">Ravi block iqbal town Lahore, Pakistan</p>
-            </motion.div>
-            <motion.div className="cbf-contact-row" whileHover={{ x: 3 }} transition={{ type: 'spring', stiffness: 300 }}>
-              <div className="cbf-contact-icon-wrap"><FaPhone size={13} /></div>
-              <p className="cbf-contact-text">
-                <a href="tel:+923284452954">0328-4452954</a>
-              </p>
-            </motion.div>
-            <motion.div className="cbf-contact-row" whileHover={{ x: 3 }} transition={{ type: 'spring', stiffness: 300 }}>
-              <div className="cbf-contact-icon-wrap"><FaEnvelope size={13} /></div>
-              <p className="cbf-contact-text">
-                <a href="mailto:contact@codebuildacademy.com">contact@codebuildacademy.com</a>
-              </p>
-            </motion.div>
+          <div className="cbf-cta-btns">
+            <Link className="cbf-btn fill" to="/courses">Browse courses</Link>
+            <a className="cbf-btn" href={wa} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
           </div>
-        </motion.div>
+        </section>
 
-      </div>
+        <div className="cbf-grid">
+          <div className="cbf-brand">
+            <Link to="/" className="cbf-logo" aria-label="CodeBuild Academy home">Code<em>Build</em></Link>
+            <p className="cbf-tag">An international IT training institute turning beginners into industry-ready professionals.</p>
+            <ul className="cbf-badges" aria-label="Why CodeBuild">
+              <li><FaVideo aria-hidden="true" /> Live online</li>
+              <li><FaCertificate aria-hidden="true" /> Certificate included</li>
+              <li><FaUserGraduate aria-hidden="true" /> Ages 6 to adult</li>
+            </ul>
+            <ul className="cbf-social" aria-label="CodeBuild Academy on social media">
+              {socials.map(({ label, href, Icon }) => (
+                <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} title={label}><Icon aria-hidden="true" /></a></li>
+              ))}
+              <li><a className="wa" href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp (opens in a new tab)" title="WhatsApp"><FaWhatsapp aria-hidden="true" /></a></li>
+            </ul>
+          </div>
 
-      {/* ── bottom bar ── */}
-      <div className="cbf-footer-bottom">
-        <p className="cbf-copyright">
-          © 2026 <span>CodeBuild Academy</span>. All rights reserved.
-        </p>
-        <div className="cbf-bottom-links">
-          <Link to="/privacy-policy">Privacy</Link>
-          <Link to="/privacy-policy">Terms</Link>
-          <Link to="/privacy-policy">Cookies</Link>
+          <nav aria-label="Kids courses">
+            <h3>Kids courses</h3>
+            <ul className="cbf-links">
+              {KIDS_COURSES.slice(0, 7).map((c) => (
+                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.name}</Link></li>
+              ))}
+              <li><Link className="more" to={hubHref("kids")}>All kids courses <FaArrowRight aria-hidden="true" /></Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Adult courses">
+            <h3>Adult courses</h3>
+            <ul className="cbf-links">
+              {adults.map((c) => (
+                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.name}</Link></li>
+              ))}
+              <li><Link className="more" to={hubHref("adults")}>All adult courses <FaArrowRight aria-hidden="true" /></Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Explore">
+            <h3>Explore</h3>
+            <ul className="cbf-links">
+              {company.map(({ label, to, Icon }) => (
+                <li key={label}><Link to={to}><Icon aria-hidden="true" />{label}</Link></li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="cbf-contact">
+            <h3>Get in touch</h3>
+            <address>
+              <div className="cbf-row"><span className="cbf-ico"><FaMapMarkerAlt aria-hidden="true" /></span><div><small>Visit us</small><span>Ravi Block, Iqbal Town, Lahore, Pakistan</span></div></div>
+              <a className="cbf-row" href="tel:+923284452954"><span className="cbf-ico"><FaPhoneAlt aria-hidden="true" /></span><div><small>Call</small><b>0328-4452954</b></div></a>
+              <a className="cbf-row" href={wa} target="_blank" rel="noopener noreferrer"><span className="cbf-ico"><FaWhatsapp aria-hidden="true" /></span><div><small>WhatsApp</small><b>Chat with us</b></div></a>
+              <a className="cbf-row" href={`mailto:${ORG.email}`}><span className="cbf-ico"><FaEnvelope aria-hidden="true" /></span><div><small>Email</small><b>{ORG.email}</b></div></a>
+            </address>
+          </div>
         </div>
       </div>
 
-    </motion.footer>
-  </>
-);
+      <div className="cbf-bar">
+        <div className="cbf-in">
+          <p>© {year} <b>CodeBuild Academy</b>. All rights reserved. Lahore, Pakistan.</p>
+          <nav aria-label="Legal">
+            <Link to="/privacy-policy">Privacy Policy</Link>
+            <Link to="/terms">Terms of Use</Link>
+            <Link to="/privacy-policy#cookies">Cookies</Link>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  );
+};
 
 export default Footer;

@@ -27,6 +27,7 @@ import Checkout                from "./components/v2/Checkout";
 import KidsEnroll              from "./components/v2/KidsEnroll";
 import CoursePage              from "./components/v2/CoursePage";
 import AllCourses              from "./components/v2/AllCourses";
+import CoursesAdmin            from "./components/v2/CoursesAdmin";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -85,6 +86,7 @@ const AppRoutes = () => (
       <Route path="/cbdadmin/reset-password" element={<ResetPassword />} />
 
       {/* Protected admin */}
+      <Route path="/cbdadmin/courses" element={<ProtectedRoute><CoursesAdmin /></ProtectedRoute>} />
       <Route path="/cbdadmin"   element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
       <Route path="/cbdadmin/*" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
 
