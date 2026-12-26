@@ -92,7 +92,7 @@ const company = [
 ];
 
 const Footer = () => {
-  const { KIDS_COURSES, ADULT_GROUPS } = useCatalog();
+  const { MENU_KIDS: KIDS_COURSES, MENU_GROUPS: ADULT_GROUPS } = useCatalog();
   const adults = ADULT_GROUPS.flatMap((g) => g.courses).slice(0, 7);
   const wa = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi CodeBuild Academy, I want to know about your courses.")}`;
   const year = new Date().getFullYear();
@@ -135,7 +135,7 @@ const Footer = () => {
             <h3>Kids courses</h3>
             <ul className="cbf-links">
               {KIDS_COURSES.slice(0, 7).map((c) => (
-                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.name}</Link></li>
+                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.menuName || c.name}</Link></li>
               ))}
               <li><Link className="more" to={hubHref("kids")}>All kids courses <FaArrowRight aria-hidden="true" /></Link></li>
             </ul>
@@ -145,7 +145,7 @@ const Footer = () => {
             <h3>Adult courses</h3>
             <ul className="cbf-links">
               {adults.map((c) => (
-                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.name}</Link></li>
+                <li key={c.slug}><Link to={courseHref(c)}><FaChevronRight className="chev" aria-hidden="true" />{c.menuName || c.name}</Link></li>
               ))}
               <li><Link className="more" to={hubHref("adults")}>All adult courses <FaArrowRight aria-hidden="true" /></Link></li>
             </ul>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabase/SupabaseClient";
-import { mergeCatalog, refreshCatalog, KIDS_AGES } from "./courseCatalog";
+import { mergeCatalog, refreshCatalog, groupCourses, MENU_DEFAULTS, KIDS_AGES } from "./courseCatalog";
 import { pkr } from "./courses";
 import { CourseCover, ICON_KEYS } from "./CourseArt";
 
@@ -64,6 +64,7 @@ const css = `
 .cad-th img{width:100%;height:100%;object-fit:cover}
 .cad-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;line-height:1}
 .cad-th.add{display:grid;place-items:center;font-size:28px;color:#ffa500;border-style:dashed;cursor:pointer}
+.cad-views{max-width:380px;margin-bottom:16px}
 .cad-warn{padding:14px 16px;border-radius:10px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.08);margin-bottom:16px;font-size:14px;line-height:1.55}
 .cad-warn code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:4px}
 `;
@@ -84,7 +85,7 @@ const slugify = (t) => t.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]
 const RESERVED = ["kids", "adults"];
 
 const toForm = (c) => ({
-  slug: c.slug, custom: !!c.custom, audience: c.audience, grp: c.group,
+  slug: c.slug, custom: !!c.custom, audience: c.audience, grp: c.groupKey || c.group, menuLabel: c.menuName || "", inMenu: c.inMenu !== false,
   name: c.name || "", blurb: c.blurb || "", description: (c.desc || "").replace(/ \(draft\)$/, ""),
   duration: c.duration || "", tag: c.tag || "",
   learn: (c.learn || []).join("\n"),
@@ -97,12 +98,14 @@ const toForm = (c) => ({
 
 const blank = (aud, grp) => ({
   slug: "", custom: true, audience: aud, grp: grp || "", name: "", blurb: "", description: "", duration: "", tag: "New",
-  learn: "", feePrice: "", feeOriginal: "", faq: [], seoTitle: "", seoDesc: "", icon: "book", image: "", gallery: [], video: "", visible: true,
+  menuLabel: "", inMenu: true, learn: "", feePrice: "", feeOriginal: "", faq: [], seoTitle: "", seoDesc: "", icon: "book", image: "", gallery: [], video: "", visible: true,
 });
 
 export default function CoursesAdmin({ showToast }) {
   const standalone = !showToast;
   const [rows, setRows] = useState(null);
+  const [menuRow, setMenuRow] = useState({});
+  const [view, setView] = useState("courses");
   const [fatal, setFatal] = useState("");
   const [sel, setSel] = useState(null);          // slug, or "__new"
   const [form, setForm] = useState(null);
@@ -118,11 +121,13 @@ export default function CoursesAdmin({ showToast }) {
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("course_overrides").select("*");
     if (error) { setFatal(error.message); setRows([]); return; }
+    const m = await supabase.from("site_menu").select("*").eq("key", "menu");
+    setMenuRow(!m.error && m.data && m.data[0] && m.data[0].value ? m.data[0].value : {});
     setFatal(""); setRows(data || []);
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const cat = useMemo(() => mergeCatalog(rows || []), [rows]);
+  const cat = useMemo(() => mergeCatalog(rows || [], menuRow), [rows, menuRow]);
   const rowOf = useCallback((slug) => (rows || []).find((r) => r.slug === slug), [rows]);
 
   const list = useMemo(() => {
@@ -168,7 +173,8 @@ export default function CoursesAdmin({ showToast }) {
     const existing = rowOf(slug);
     const payload = {
       slug, is_custom: sel === "__new" ? true : !!(existing && existing.is_custom),
-      audience: f.audience, grp: f.audience === "adults" ? f.grp.trim() : null,
+      ...(sel === "__new" || (existing && existing.is_custom) ? { audience: f.audience, grp: f.audience === "adults" ? f.grp.trim() : null } : {}),
+      menu_label: f.menuLabel.trim() || null, in_menu: f.inMenu,
       name: f.name.trim(), blurb: f.blurb.trim(), description: f.description.trim(), duration: f.duration.trim(), tag: f.tag.trim(),
       learn: f.learn.split("\n").map((x) => x.trim()).filter(Boolean),
       fee_price: price, fee_original: orig,
@@ -228,6 +234,13 @@ export default function CoursesAdmin({ showToast }) {
         <p className="cad-sub" style={{ marginBottom: 14 }}>
           Edit any course, hide it, or add a new one. Changes appear on the navbar menu, the course page, the all-courses page and Google's course data. Fees left empty use the default fee list.
         </p>
+        <div className="cad-seg cad-views" role="tablist" aria-label="Admin view">
+          <button type="button" role="tab" aria-selected={view === "courses"} className={view === "courses" ? "on" : ""} onClick={() => setView("courses")}>Edit courses</button>
+          <button type="button" role="tab" aria-selected={view === "menu"} className={view === "menu" ? "on" : ""} onClick={() => setView("menu")}>Menu layout</button>
+        </div>
+        {view === "menu" ? (
+          rows === null ? <p className="cad-sub">Loading…</p> : <MenuLayout cat={cat} rows={rows || []} menuRow={menuRow} toast={toast} reload={async () => { await load(); await refreshCatalog(); }} />
+        ) : (
         <div className="cad-grid">
           <aside className="cad-list" aria-label="Courses">
             <div className="cad-tools">
@@ -281,6 +294,10 @@ export default function CoursesAdmin({ showToast }) {
                     <datalist id="cad-groups">{adultGroupNames.map((g) => <option key={g} value={g} />)}</datalist></div>
                 )}
 
+                <div className="cad-2">
+                  <div className="cad-f"><label htmlFor="c-ml">Name in the menu (optional)</label><input id="c-ml" className="cad-in" value={form.menuLabel} onChange={(e) => set("menuLabel", e.target.value)} placeholder="A shorter name, e.g. Web Dev" /><small>Empty = the course name.</small></div>
+                  <div className="cad-f"><label>&nbsp;</label><label className="cad-chk" style={{ marginTop: 8 }}><input type="checkbox" checked={form.inMenu} onChange={(e) => set("inMenu", e.target.checked)} /> Show in the navbar menu and footer</label></div>
+                </div>
                 <div className="cad-f"><label htmlFor="c-blurb">Short line (shown in the menu and on cards)</label><input id="c-blurb" className="cad-in" value={form.blurb} onChange={(e) => set("blurb", e.target.value)} maxLength={110} /></div>
                 <div className="cad-f"><label htmlFor="c-desc">Description</label><textarea id="c-desc" className="cad-ta" value={form.description} onChange={(e) => set("description", e.target.value)} /><small>Write one or two clear sentences about what students learn and who it is for. This is also used by search engines.</small></div>
                 <div className="cad-f"><label htmlFor="c-learn">What students learn (one point per line)</label><textarea id="c-learn" className="cad-ta" value={form.learn} onChange={(e) => set("learn", e.target.value)} /></div>
@@ -355,8 +372,137 @@ export default function CoursesAdmin({ showToast }) {
             )}
           </section>
         </div>
+        )}
       </div>
       {msg && <div className={`cad-toast${msg.err ? " err" : ""}`} role="status">{msg.m}</div>}
+    </div>
+  );
+}
+
+/* ───────────────────────── Menu layout: order, groups and wording of the navbar ───────────────────────── */
+const mcss = `
+.cml{display:grid;gap:18px}
+.cml-box{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03);padding:18px}
+.cml-box h2{font-size:1.1rem;margin:0 0 4px;color:#fff}
+.cml-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.cml-2{grid-template-columns:1fr}}
+.cml-cols{display:grid;grid-template-columns:1fr 1.6fr;gap:18px;align-items:start}@media(max-width:900px){.cml-cols{grid-template-columns:1fr}}
+.cml-li{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);margin-bottom:6px}
+.cml-li.off{opacity:.55}
+.cml-li .nm{flex:1;min-width:0;font-weight:600;font-size:14px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cml-li label{display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,.65);white-space:nowrap;cursor:pointer}
+.cml-li input[type=checkbox]{accent-color:#ffa500}
+.cml-ib{width:28px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:none;color:#fff;cursor:pointer;line-height:1}
+.cml-ib:disabled{opacity:.3;cursor:default}
+.cml-li select{max-width:130px;padding:5px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#0d0d18;color:#fff;font-size:12px}
+.cml-gh{display:flex;gap:8px;align-items:center;margin:12px 0 8px}
+.cml-gh input{flex:1;min-width:0}
+.cml-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 0;background:#07070f}
+`;
+const SETTING_FIELDS = [
+  ["coursesLabel", "Menu item name"],
+  ["kidsTitle", "Kids section title"], ["kidsSub", "Kids section small text"], ["kidsIntro", "Kids section sentence"],
+  ["adultsTitle", "Adults section title"], ["adultsSub", "Adults section small text"], ["adultsIntro", "Adults section sentence"],
+  ["allLabel", "Link to all courses"], ["helpLabel", "WhatsApp help link"],
+];
+
+function MenuLayout({ cat, rows, menuRow, toast, reload }) {
+  const fromCat = () => {
+    const kidsList = cat.everything.filter((c) => c.audience === "kids").sort((a, b) => a.ord - b.ord);
+    const groups = groupCourses(cat.everything.filter((c) => c.audience === "adults"), cat.groupOrder).map((g) => ({ key: g.key, name: g.name, slugs: g.courses.map((c) => c.slug) }));
+    const inMenu = {}; cat.everything.forEach((c) => { inMenu[c.slug] = c.inMenu !== false; });
+    return { s: { ...cat.menu }, kids: kidsList.map((c) => c.slug), groups, inMenu };
+  };
+  const [d, setD] = useState(fromCat);
+  const [busy, setBusy] = useState(false);
+  const info = (slug) => cat.everything.find((c) => c.slug === slug) || { name: slug };
+  const swap = (arr, i, j) => { const a = [...arr]; [a[i], a[j]] = [a[j], a[i]]; return a; };
+  const setS = (k, v) => setD((x) => ({ ...x, s: { ...x.s, [k]: v } }));
+
+  const row = (slug, i, len, up, down, extra) => {
+    const c = info(slug);
+    return (
+      <div className={`cml-li${d.inMenu[slug] ? "" : " off"}`} key={slug}>
+        <button type="button" className="cml-ib" aria-label={`Move ${c.name} up`} disabled={i === 0} onClick={up}>↑</button>
+        <button type="button" className="cml-ib" aria-label={`Move ${c.name} down`} disabled={i === len - 1} onClick={down}>↓</button>
+        <span className="nm" title={c.name}>{c.menuName || c.name}{c.hidden ? " (hidden page)" : ""}</span>
+        {extra}
+        <label><input type="checkbox" checked={!!d.inMenu[slug]} onChange={(e) => setD((x) => ({ ...x, inMenu: { ...x.inMenu, [slug]: e.target.checked } }))} /> In menu</label>
+      </div>
+    );
+  };
+
+  const moveTo = (slug, gi) => setD((x) => ({ ...x, groups: x.groups.map((g, k) => ({ ...g, slugs: k === gi ? [...g.slugs.filter((s) => s !== slug), slug] : g.slugs.filter((s) => s !== slug) })) }));
+  const addGroup = () => { const n = window.prompt("Name of the new group"); if (!n || !n.trim()) return; const key = n.trim(); if (d.groups.some((g) => g.key === key || g.name === key)) return toast("That group already exists", true); setD((x) => ({ ...x, groups: [...x.groups, { key, name: key, slugs: [] }] })); };
+
+  const save = async () => {
+    setBusy(true);
+    const kidsBy = new Set(d.kids);
+    const patches = [];
+    d.kids.forEach((slug, i) => patches.push({ slug, sort_order: i * 10, in_menu: !!d.inMenu[slug], grp: null }));
+    let n = 0;
+    d.groups.forEach((g) => g.slugs.forEach((slug) => { patches.push({ slug, sort_order: n * 10, in_menu: !!d.inMenu[slug], grp: g.key }); n++; }));
+    const want = patches.filter((p) => !kidsBy.has(p.slug) || true);
+    // write only what changed
+    const changed = want.filter((p) => { const c = info(p.slug); return c.ord !== p.sort_order || (c.inMenu !== false) !== p.in_menu || (c.audience === "adults" && c.groupKey !== p.grp); });
+    const groupNames = {}; d.groups.forEach((g) => { if (g.name !== g.key) groupNames[g.key] = g.name; });
+    const settings = {}; Object.entries(d.s).forEach(([k, v]) => { if (String(v).trim() !== String(MENU_DEFAULTS[k])) settings[k] = String(v).trim(); });
+    const value = { settings, groupNames, groupOrder: d.groups.map((g) => g.key) };
+    let err = null;
+    if (changed.length) { const r = await supabase.from("course_overrides").upsert(changed, { onConflict: "slug" }); err = r.error; }
+    if (!err) { const r = await supabase.from("site_menu").upsert({ key: "menu", value, updated_at: new Date().toISOString() }, { onConflict: "key" }); err = r.error; }
+    setBusy(false);
+    if (err) return toast("Save failed: " + err.message + ". Did you run the updated course_overrides.sql?", true);
+    await reload();
+    toast("Menu saved. The navbar and footer now use this layout.");
+  };
+
+  const reset = () => { if (window.confirm("Throw away the changes you have not saved?")) setD(fromCat()); };
+
+  return (
+    <div className="cml">
+      <style>{mcss}</style>
+      <div className="cml-box">
+        <h2>Menu wording</h2>
+        <p className="cad-sub">The titles and sentences in the Courses menu. Leave a box empty to go back to the original wording.</p>
+        <div className="cml-2">
+          {SETTING_FIELDS.map(([k, label]) => (
+            <div className="cad-f" key={k}><label htmlFor={"ms-" + k}>{label}</label><input id={"ms-" + k} className="cad-in" value={d.s[k] || ""} placeholder={MENU_DEFAULTS[k]} onChange={(e) => setS(k, e.target.value)} /></div>
+          ))}
+        </div>
+      </div>
+
+      <div className="cml-cols">
+        <div className="cml-box">
+          <h2>{d.s.kidsTitle || "Kids"}</h2>
+          <p className="cad-sub">Use the arrows to change the order. Untick "In menu" to remove a course from the menu and footer (its page stays online).</p>
+          {d.kids.map((slug, i) => row(slug, i, d.kids.length, () => setD((x) => ({ ...x, kids: swap(x.kids, i, i - 1) })), () => setD((x) => ({ ...x, kids: swap(x.kids, i, i + 1) }))))}
+        </div>
+
+        <div className="cml-box">
+          <h2>{d.s.adultsTitle || "Adults"}</h2>
+          <p className="cad-sub">Rename a group, move groups up or down, and move a course to another group.</p>
+          {d.groups.map((g, gi) => (
+            <div key={g.key}>
+              <div className="cml-gh">
+                <button type="button" className="cml-ib" aria-label={`Move group ${g.name} up`} disabled={gi === 0} onClick={() => setD((x) => ({ ...x, groups: swap(x.groups, gi, gi - 1) }))}>↑</button>
+                <button type="button" className="cml-ib" aria-label={`Move group ${g.name} down`} disabled={gi === d.groups.length - 1} onClick={() => setD((x) => ({ ...x, groups: swap(x.groups, gi, gi + 1) }))}>↓</button>
+                <input className="cad-in" aria-label="Group name" value={g.name} onChange={(e) => setD((x) => ({ ...x, groups: x.groups.map((y, k) => (k === gi ? { ...y, name: e.target.value } : y)) }))} />
+              </div>
+              {g.slugs.length === 0 && <p className="cad-sub">Empty groups are not shown. Move a course here from another group.</p>}
+              {g.slugs.map((slug, i) => row(slug, i, g.slugs.length,
+                () => setD((x) => ({ ...x, groups: x.groups.map((y, k) => (k === gi ? { ...y, slugs: swap(y.slugs, i, i - 1) } : y)) })),
+                () => setD((x) => ({ ...x, groups: x.groups.map((y, k) => (k === gi ? { ...y, slugs: swap(y.slugs, i, i + 1) } : y)) })),
+                <select aria-label={`Move ${info(slug).name} to a group`} value={gi} onChange={(e) => moveTo(slug, Number(e.target.value))}>{d.groups.map((y, k) => <option key={y.key} value={k}>{y.name}</option>)}</select>))}
+            </div>
+          ))}
+          <button type="button" className="cad-btn sm" onClick={addGroup}>+ New group</button>
+        </div>
+      </div>
+
+      <div className="cml-bar">
+        <button type="button" className="cad-btn fill" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save menu"}</button>
+        <button type="button" className="cad-btn" onClick={reset} disabled={busy}>Undo unsaved changes</button>
+      </div>
     </div>
   );
 }

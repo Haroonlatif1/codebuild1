@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import modelUrl from "./robot-character.glb"; // bundled by the build, so it works on any host without a public/ folder
+import modelUrl from "./robot-character.glb";
+import posterUrl from "./robot-poster.webp"; // a picture of this same robot, shown at once while the 3D model loads // bundled by the build, so it works on any host without a public/ folder
 // Model: "Robot character" by assetfactory (Sketchfab) – check its licence allows your use.
 
 const FACE = -Math.PI / 2;   // turns the model so it faces the viewer
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * Simple real-time 3D character (three.js). The light WebP picture shows instantly; three.js and the model load in
- * idle time and the 3D model fades in on a transparent canvas.
+ * Simple real-time 3D character (three.js). A small picture of this same robot shows at once; three.js and the model load
+ * at the same time and the live 3D model fades in over it in the same pose.
  *  - Idles with a gentle sway, bob and breathing; leans slightly toward the pointer
  *  - Drag left/right to spin it (it eases back to face you); tap or click for a quick spin
  * Falls back to the picture if WebGL is not available.
@@ -53,6 +54,13 @@ const Robot3D = ({ fallbackSrc, alt }) => {
         const root = gltf.scene, mats = [], texs = [];
         root.traverse(o => {
           if (!o.isMesh) return;
+          // positions are stored as 16-bit integers to keep the file small; turn them into floats
+          const pa = o.geometry.attributes.position;
+          if (pa && pa.normalized) {
+            const f = new Float32Array(pa.count * 3);
+            for (let i = 0; i < pa.count; i++) { f[i * 3] = Math.max(pa.getX(i) / 32767, -1); f[i * 3 + 1] = Math.max(pa.getY(i) / 32767, -1); f[i * 3 + 2] = Math.max(pa.getZ(i) / 32767, -1); }
+            o.geometry.setAttribute("position", new THREE.BufferAttribute(f, 3));
+          }
           const m = o.material; m.side = THREE.DoubleSide; m.envMapIntensity = 1.8;
           if (m.emissiveMap) m.emissiveIntensity = 4.4;               // the file's KHR_materials_emissive_strength
           [m.map, m.metalnessMap, m.emissiveMap, m.normalMap].forEach(t => { if (t) { t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); texs.push(t); } });
@@ -106,15 +114,15 @@ const Robot3D = ({ fallbackSrc, alt }) => {
           }
           const away = Math.abs(yaw - Math.round(yaw / TAU) * TAU);
           idleW += ((dragging || away > 0.15 ? 0 : 1) - idleW) * (1 - Math.exp(-3 * dt));
-          const intro = reduce ? 1 : introStart < 0 ? 0 : ease((t - introStart) / 1.2);
+          const intro = 1, T = introStart < 0 ? 0 : t - introStart;   // same pose as the picture, motion starts from rest
           const sp = ease((t - spinT) / 0.9), spinning = t - spinT < 0.9;
           lookX += (tLX - lookX) * (1 - Math.exp(-4 * dt)); lookY += (tLY - lookY) * (1 - Math.exp(-4 * dt));
           holder.scale.setScalar(k0 * (0.8 + 0.2 * intro));
-          holder.rotation.y = FACE + yaw + Math.sin(t * 0.6) * 0.35 * idleW + (1 - intro) * -1.2 + (spinning ? sp * TAU : 0) + lookX * 0.25;
-          holder.rotation.x = lookY * 0.04; holder.rotation.z = Math.sin(t * 0.9) * 0.012;
-          holder.position.y = Math.sin(t * 1.4) * 0.05;                         // gentle bob
-          root.scale.y = 1 + Math.sin(t * 1.9) * 0.004;                          // breathing
-          shadow.scale.setScalar(1 - (Math.sin(t * 1.4) + 1) * 0.04);
+          holder.rotation.y = FACE + yaw + Math.sin(T * 0.6) * 0.35 * idleW + (1 - intro) * -1.2 + (spinning ? sp * TAU : 0) + lookX * 0.25;
+          holder.rotation.x = lookY * 0.04; holder.rotation.z = Math.sin(T * 0.9) * 0.012;
+          holder.position.y = Math.sin(T * 1.4) * 0.05;                         // gentle bob
+          root.scale.y = 1 + Math.sin(T * 1.9) * 0.004;                          // breathing
+          shadow.scale.setScalar(1 - (Math.sin(T * 1.4) + 1) * 0.04);
           renderer.render(scene, camera);
         };
         const frame = (tms) => {
@@ -149,8 +157,8 @@ const Robot3D = ({ fallbackSrc, alt }) => {
 
   return (
     <div className={`r3d${ready ? " ready" : ""}`} ref={box}>
-      {!ready && !failed && <span className="r3d-load" aria-hidden="true"><style>{`.r3d-load{position:absolute;left:50%;top:45%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#49b6ff;animation:r3dspin .8s linear infinite;pointer-events:none}@keyframes r3dspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.r3d-load{animation-duration:2s}}`}</style></span>}
-      {failed && <img src={fallbackSrc} alt={alt} width="640" height="691" decoding="async" style={{ opacity: 1 }} />}
+      <img src={posterUrl} alt={failed ? alt : ""} aria-hidden={failed ? undefined : "true"} width="640" height="691" decoding="async" fetchpriority="high" draggable="false"
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", pointerEvents: "none", userSelect: "none", opacity: ready ? 0 : 1, transition: "opacity .45s ease" }} />
       <canvas ref={cv} role="img" aria-label="Interactive 3D robot character. Drag to rotate." />
       {ready && !dragged && <span className="r3d-hint" aria-hidden="true">Drag to rotate</span>}
     </div>

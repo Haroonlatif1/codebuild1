@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { FaWhatsapp } from 'react-icons/fa';
 import { LuBot, LuGamepad2, LuCode, LuMegaphone, LuShieldCheck, LuSettings, LuBrain, LuTrendingUp, LuCpu, LuSmartphone, LuDatabase, LuLink, LuFileText, LuPalette, LuBookOpen, LuShoppingBag, LuChevronDown, LuMenu, LuX, LuArrowRight, LuBadgeCheck, LuGraduationCap, LuBaby, LuSearch, LuPhone } from 'react-icons/lu';
 import logo from '../components/logo.png';
-import { KIDS_AGES, courseHref, hubHref, useCatalog } from './v2/courseCatalog';
+import { courseHref, hubHref, useCatalog } from './v2/courseCatalog';
 import { SITE } from '../config/siteConfig';
 
 const css = `
@@ -427,7 +427,7 @@ function CourseLink({ c, blurb, current, onGo, cls = "cbn-mc" }) {
       <Link to={href} className={cls} onClick={onGo} aria-current={current === href ? "page" : undefined}>
         <span className="cbn-mc-ic"><CIcon name={c.icon} /></span>
         <span className="cbn-mc-tx">
-          <span className="cbn-mc-name">{c.name}</span>
+          <span className="cbn-mc-name">{c.menuName || c.name}</span>
           {blurb && c.blurb && <span className="cbn-mc-desc">{c.blurb}</span>}
         </span>
         {c.tag && <span className="cbn-mc-tag">{c.tag}</span>}
@@ -437,7 +437,7 @@ function CourseLink({ c, blurb, current, onGo, cls = "cbn-mc" }) {
 }
 
 function NavigationBar() {
-  const { KIDS_COURSES, ADULT_GROUPS } = useCatalog();
+  const { MENU_KIDS: KIDS_COURSES, MENU_GROUPS: ADULT_GROUPS, menu: M } = useCatalog();
   const [scrolled,    setScrolled]    = useState(false);
   const [mobileOpen,  setMobileOpen]  = useState(false);
   const [isMobile,    setIsMobile]    = useState(false);
@@ -496,7 +496,7 @@ function NavigationBar() {
   ];
 
   const qn = cq.trim().toLowerCase();
-  const hit = (c) => !qn || (c.name + ' ' + (c.blurb || '')).toLowerCase().includes(qn);
+  const hit = (c) => !qn || ((c.menuName || '') + ' ' + c.name + ' ' + (c.blurb || '')).toLowerCase().includes(qn);
   const fKids = KIDS_COURSES.filter(hit);
   const fGroups = ADULT_GROUPS.map(g => ({ ...g, courses: g.courses.filter(hit) })).filter(g => g.courses.length);
   const skip = (e) => { e.preventDefault(); const m = document.querySelector('main') || document.getElementById('root'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); m.scrollIntoView(); } };
@@ -541,7 +541,7 @@ function NavigationBar() {
                     onKeyDown={(e)=>{ if (e.key === "Escape") { closeCourses(); cToggleRef.current && cToggleRef.current.focus(); } }}
                     onBlur={(e)=>{ if (!e.currentTarget.contains(e.relatedTarget)) setCPinned(false); }}
                   >
-                    <Link to="/offeredcourses" className={`cbn-link${onCourses?' cbn-active':''}`}>Courses</Link>
+                    <Link to="/offeredcourses" className={`cbn-link${onCourses?' cbn-active':''}`}>{M.coursesLabel}</Link>
                     <button type="button" ref={cToggleRef} className="cbn-mega-toggle"
                       aria-expanded={coursesOpen} aria-controls="cbn-mega" aria-label="Show the courses menu"
                       onClick={()=>{ if (coursesOpen) closeCourses(); else setCPinned(true); }}>
@@ -561,24 +561,24 @@ function NavigationBar() {
                             <h3 className="cbn-mh" id="cbn-kids-h">
                               <Link to={hubHref("kids")}>
                                 <span className="cbn-mh-ic"><LuBaby aria-hidden="true" strokeWidth={1.8}/></span>
-                                <span>Kids Courses<small>{KIDS_AGES}</small></span>
+                                <span>{M.kidsTitle}<small>{M.kidsSub}</small></span>
                               </Link>
                             </h3>
-                            <p className="cbn-mp">Fun, hands-on AI and tech courses for young learners.</p>
+                            <p className="cbn-mp">{M.kidsIntro}</p>
                             <ul className="cbn-ml">
                               {fKids.map(c=><CourseLink key={c.slug} c={c} blurb current={location.pathname} onGo={closeCourses}/>)}
                             </ul>
-                            <Link to={hubHref("kids")} className="cbn-more" onClick={closeCourses}>All kids courses <LuArrowRight aria-hidden="true" size={13}/></Link>
+                            <Link to={hubHref("kids")} className="cbn-more" onClick={closeCourses}>All {M.kidsTitle.toLowerCase()} <LuArrowRight aria-hidden="true" size={13}/></Link>
                           </section>
 
                           <section className="cbn-ma" aria-labelledby="cbn-adults-h">
                             <h3 className="cbn-mh" id="cbn-adults-h">
                               <Link to={hubHref("adults")}>
                                 <span className="cbn-mh-ic"><LuGraduationCap aria-hidden="true" strokeWidth={1.8}/></span>
-                                <span>Adult Courses<small>Ages 16 and above</small></span>
+                                <span>{M.adultsTitle}<small>{M.adultsSub}</small></span>
                               </Link>
                             </h3>
-                            <p className="cbn-mp">Career-focused courses in AI, web, programming, security and business.</p>
+                            <p className="cbn-mp">{M.adultsIntro}</p>
                             <div className="cbn-groups">
                               {fGroups.map(g=>(
                                 <div className="cbn-g" key={g.group}>
@@ -592,8 +592,8 @@ function NavigationBar() {
                           </section>
                         </div>
                         <div className="cbn-mega-foot">
-                          <Link to="/courses" onClick={closeCourses}>View all courses with fees and details <LuArrowRight aria-hidden="true" size={15}/></Link>
-                          <a href={waHref} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true"/> Not sure which course? Ask us on WhatsApp</a>
+                          <Link to="/courses" onClick={closeCourses}>{M.allLabel} <LuArrowRight aria-hidden="true" size={15}/></Link>
+                          <a href={waHref} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true"/> {M.helpLabel}</a>
                         </div>
                       </nav>
                     </div>
@@ -705,24 +705,24 @@ function NavigationBar() {
                   >
                     {link.path === "/offeredcourses" ? (
                       <details className="cbn-acc">
-                        <summary className={`cbn-mobile-link${onCourses?' cbn-active':''}`}>Courses</summary>
+                        <summary className={`cbn-mobile-link${onCourses?' cbn-active':''}`}>{M.coursesLabel}</summary>
                         <div className="cbn-acc-body">
-                          <Link to="/courses" className="cbn-mobile-store-link">All courses with fees and details</Link>
+                          <Link to="/courses" className="cbn-mobile-store-link">{M.allLabel}</Link>
                           <details className="cbn-acc cbn-acc2">
-                            <summary>Kids Courses <small>{KIDS_AGES}</small></summary>
-                            <Link to={hubHref("kids")} className="cbn-mobile-store-link">All kids courses</Link>
+                            <summary>{M.kidsTitle} <small>{M.kidsSub}</small></summary>
+                            <Link to={hubHref("kids")} className="cbn-mobile-store-link">All {M.kidsTitle.toLowerCase()}</Link>
                             {KIDS_COURSES.map(c=>(
-                              <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.name}</Link>
+                              <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.menuName || c.name}</Link>
                             ))}
                           </details>
                           <details className="cbn-acc cbn-acc2">
-                            <summary>Adult Courses <small>16+</small></summary>
-                            <Link to={hubHref("adults")} className="cbn-mobile-store-link">All adult courses</Link>
+                            <summary>{M.adultsTitle} <small>{M.adultsSub.replace("Ages ","").replace(" and above","+")}</small></summary>
+                            <Link to={hubHref("adults")} className="cbn-mobile-store-link">All {M.adultsTitle.toLowerCase()}</Link>
                             {ADULT_GROUPS.map(g=>(
                               <div key={g.group}>
                                 <div className="cbn-mobile-section">{g.group}</div>
                                 {g.courses.map(c=>(
-                                  <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.name}</Link>
+                                  <Link key={c.slug} to={courseHref(c)} className="cbn-mobile-store-link">{c.menuName || c.name}</Link>
                                 ))}
                               </div>
                             ))}

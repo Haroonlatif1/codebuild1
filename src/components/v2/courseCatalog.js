@@ -154,14 +154,42 @@ export const hubHref = (aud) => `/courses/${aud}`;
  */
 const has = (v) => v !== null && v !== undefined && v !== "";
 
-export function mergeCatalog(rows = []) {
+/** Wording of the navbar menu. Each one can be changed in the admin panel (Menu layout). */
+export const MENU_DEFAULTS = {
+  coursesLabel: "Courses",
+  kidsTitle: "Kids Courses", kidsSub: KIDS_AGES, kidsIntro: "Fun, hands-on AI and tech courses for young learners.",
+  adultsTitle: "Adult Courses", adultsSub: "Ages 16 and above", adultsIntro: "Career-focused courses in AI, web, programming, security and business.",
+  allLabel: "View all courses with fees and details", helpLabel: "Not sure which course? Ask us on WhatsApp",
+};
+
+const byOrd = (a, b) => a.ord - b.ord;
+/** Group a list of adult courses: [{ key, name, courses }] in the saved group order. */
+export function groupCourses(list, order = []) {
+  const groups = [];
+  [...list].sort(byOrd).forEach((c) => {
+    let g = groups.find((x) => x.key === c.groupKey);
+    if (!g) groups.push((g = { key: c.groupKey, name: c.group, courses: [] }));
+    g.courses.push(c);
+  });
+  const rank = (g) => { const i = order.indexOf(g.key); return i < 0 ? 1000 + groups.indexOf(g) : i; };
+  return groups.sort((a, b) => rank(a) - rank(b));
+}
+
+export function mergeCatalog(rows = [], menu = {}) {
   const byRow = new Map(rows.map((r) => [r.slug, r]));
-  const apply = (c, aud, group) => {
+  const names = menu.groupNames || {}, order = Array.isArray(menu.groupOrder) ? menu.groupOrder : [];
+  const settings = { ...MENU_DEFAULTS };
+  Object.entries(menu.settings || {}).forEach(([k, v]) => { if (has(v) && k in MENU_DEFAULTS) settings[k] = v; });
+
+  const apply = (c, aud, group, idx) => {
     const r = byRow.get(c.slug);
-    if (!r) return { ...c, audience: aud, group };
+    const key = aud === "adults" && r && has(r.grp) ? r.grp : group;
+    const base = { ...c, audience: aud, groupKey: key, group: aud === "adults" ? names[key] || key : group, ord: r && r.sort_order !== null && r.sort_order !== undefined ? Number(r.sort_order) : idx * 10, inMenu: !r || r.in_menu !== false };
+    if (!r) return base;
     return {
-      ...c, audience: aud, group,
+      ...base,
       name: has(r.name) ? r.name : c.name,
+      menuName: has(r.menu_label) ? r.menu_label : "",
       blurb: has(r.blurb) ? r.blurb : c.blurb,
       desc: has(r.description) ? r.description : c.desc,
       duration: has(r.duration) ? r.duration : c.duration,
@@ -176,40 +204,50 @@ export function mergeCatalog(rows = []) {
     };
   };
   const everything = [
-    ...KIDS_COURSES.map((c) => apply(c, "kids", "Kids Courses")),
-    ...ADULT_GROUPS.flatMap((g) => g.courses.map((c) => apply(c, "adults", g.group))),
+    ...KIDS_COURSES.map((c, i) => apply(c, "kids", "Kids Courses", i)),
+    ...ADULT_GROUPS.flatMap((g) => g.courses.map((c) => ({ c, g: g.group }))).map(({ c, g }, i) => apply(c, "adults", g, i)),
   ];
   const known = new Set(everything.map((c) => c.slug));
-  rows.filter((r) => r.is_custom && !known.has(r.slug)).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).forEach((r) => {
+  rows.filter((r) => r.is_custom && !known.has(r.slug)).forEach((r, i) => {
     const aud = r.audience === "kids" ? "kids" : "adults";
-    everything.push(apply({ slug: r.slug, name: r.name || r.slug, label: null, icon: "book", tag: "", blurb: "", desc: "", learn: [], duration: null, custom: true }, aud, aud === "kids" ? "Kids Courses" : (r.grp || "More Courses")));
+    everything.push(apply({ slug: r.slug, name: r.name || r.slug, label: null, icon: "book", tag: "", blurb: "", desc: "", learn: [], duration: null, custom: true }, aud, aud === "kids" ? "Kids Courses" : (r.grp || "More Courses"), 10000 + i));
   });
+
   const visible = everything.filter((c) => !c.hidden);
-  const kids = visible.filter((c) => c.audience === "kids");
-  const groups = [];
-  visible.filter((c) => c.audience === "adults").forEach((c) => {
-    let g = groups.find((x) => x.group === c.group);
-    if (!g) groups.push((g = { group: c.group, courses: [] }));
-    g.courses.push(c);
-  });
-  return { KIDS_COURSES: kids, ADULT_GROUPS: groups, ALL: visible, everything, bySlug: (slug) => visible.find((c) => c.slug === slug) };
+  const kids = visible.filter((c) => c.audience === "kids").sort(byOrd);
+  const adults = visible.filter((c) => c.audience === "adults");
+  const groups = groupCourses(adults, order);
+  const menuGroups = groupCourses(adults.filter((c) => c.inMenu), order);
+  const flat = [...kids, ...groups.flatMap((g) => g.courses)];
+  return {
+    KIDS_COURSES: kids,
+    ADULT_GROUPS: groups.map((g) => ({ group: g.name, courses: g.courses })),
+    MENU_KIDS: kids.filter((c) => c.inMenu),
+    MENU_GROUPS: menuGroups.map((g) => ({ group: g.name, courses: g.courses })),
+    ALL: flat, everything, menu: settings, groupOrder: order, groupNames: names,
+    bySlug: (slug) => visible.find((c) => c.slug === slug),
+  };
 }
 
 const DEFAULTS = mergeCatalog([]);
-let rowsCache = null, merged = DEFAULTS, inflight = null;
+let rowsCache = null, menuCache = {}, merged = DEFAULTS, inflight = null;
 const subs = new Set();
 const emit = () => subs.forEach((f) => f());
 
-/** Fetch the overrides (once). Call refreshCatalog() after saving in the admin. */
+/** Fetch the admin's edits (once). Call refreshCatalog() after saving in the admin. */
 export function refreshCatalog() {
-  inflight = Promise.resolve(supabase.from("course_overrides").select("*"))
-    .then(({ data, error }) => { rowsCache = error ? [] : data || []; merged = mergeCatalog(rowsCache); })
-    .catch(() => { rowsCache = []; merged = DEFAULTS; })
-    .then(() => { emit(); });
+  inflight = Promise.all([
+    Promise.resolve(supabase.from("course_overrides").select("*")).catch(() => ({ error: true })),
+    Promise.resolve(supabase.from("site_menu").select("*").eq("key", "menu")).catch(() => ({ error: true })),
+  ]).then(([c, m]) => {
+    rowsCache = c.error ? [] : c.data || [];
+    menuCache = !m.error && m.data && m.data[0] && m.data[0].value ? m.data[0].value : {};
+    merged = mergeCatalog(rowsCache, menuCache);
+  }).catch(() => { rowsCache = []; menuCache = {}; merged = DEFAULTS; }).then(() => { emit(); });
   return inflight;
 }
 
-/** { KIDS_COURSES, ADULT_GROUPS, ALL, bySlug, ready } with admin edits applied. */
+/** { KIDS_COURSES, ADULT_GROUPS, MENU_KIDS, MENU_GROUPS, ALL, menu, bySlug, ready } with admin edits applied. */
 export function useCatalog() {
   const [, tick] = useState(0);
   useEffect(() => {
